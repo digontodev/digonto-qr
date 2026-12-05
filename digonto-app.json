@@ -1,12 +1,13 @@
 {
   "slug": "digonto-qr",
   "name": "Digonto QR",
-  "version": "1.1.7",
+  "version": "1.2.0",
   "comment": "QR codes for links, Wi-Fi, menus and contacts with your own dots, eyes, colors, logo and frame",
   "entry": "digonto_qr.py",
   "files": [
     "digonto_qr.py",
     "digonto_ui.py",
+    "digonto_frame.py",
     "qrkit",
     "assets",
     "requirements.txt",
