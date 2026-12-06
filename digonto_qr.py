@@ -7,8 +7,8 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
-from PySide6.QtCore import QByteArray, QBuffer, QIODevice, QMarginsF, QRectF, QSize, QSizeF, Qt, QTimer
-from PySide6.QtGui import (QAction, QColor, QFont, QFontMetricsF, QImage, QPageSize, QPainter, QPainterPath, QPdfWriter,
+from PySide6.QtCore import QByteArray, QBuffer, QIODevice, QMarginsF, QPoint, QPointF, QRectF, QSize, QSizeF, Qt, QTimer
+from PySide6.QtGui import (QAction, QColor, QFont, QFontMetricsF, QIcon, QImage, QPageSize, QPainter, QPainterPath, QPdfWriter,
                            QPixmap)
 from PySide6.QtSvg import QSvgRenderer
 from PySide6.QtWidgets import (QApplication, QCheckBox, QColorDialog, QComboBox, QDialog, QDialogButtonBox, QFileDialog,
@@ -119,28 +119,48 @@ def _shrink(root):
 
 def labeled(text):
     l = QLabel(text.upper())
-    l.setStyleSheet("font-size:11px; font-weight:700; color:#5B5278; letter-spacing:1px; margin-top:6px;")
+    l.setStyleSheet("/*dg-keep*/font-size:11px; font-weight:700; color:#BBA6CF; letter-spacing:1px; margin-top:4px; background:transparent;")
     return l
 
 
 class Preview(QLabel):
+    """the code on a white card with a soft shadow, in the middle of the dark desk (prototype)"""
+
     def __init__(self):
         super().__init__()
         self.setAlignment(Qt.AlignCenter)
         self.setMinimumSize(260, 260)
+        self.setStyleSheet("/*dg-keep*/background:transparent; color:#BBA6CF;")
         self.pix = None
 
     def show_image(self, img):
         self.pix = QPixmap.fromImage(img)
-        self.rescale()
+        self.update()
 
     def rescale(self):
-        if self.pix is not None:
-            self.setPixmap(self.pix.scaled(self.size() - QSize(24, 24), Qt.KeepAspectRatio, Qt.SmoothTransformation))
+        self.update()
 
-    def resizeEvent(self, e):
-        super().resizeEvent(e)
-        self.rescale()
+    def paintEvent(self, e):
+        if self.pix is None:
+            return super().paintEvent(e)
+        p = QPainter(self)
+        p.setRenderHint(QPainter.Antialiasing)
+        p.setRenderHint(QPainter.SmoothPixmapTransform)
+        side = min(self.width(), self.height()) * 0.62
+        side = max(160, min(side, 560))
+        pw, ph = self.pix.width(), self.pix.height()
+        k = side / max(pw, ph)
+        iw, ih = pw * k, ph * k
+        pad = side * 0.07
+        card = QRectF((self.width() - iw) / 2 - pad, (self.height() - ih) / 2 - pad, iw + 2 * pad, ih + 2 * pad)
+        p.setPen(Qt.NoPen)
+        for i in range(10, 0, -1):
+            g = i * 3.6
+            p.setBrush(QColor(0, 0, 0, 9))
+            p.drawRoundedRect(card.adjusted(-g, -g + 12, g, g + 12), 22 + g, 22 + g)
+        p.setBrush(QColor("#FFFFFF"))
+        p.drawRoundedRect(card, 22, 22)
+        p.drawPixmap(QRectF(card.left() + pad, card.top() + pad, iw, ih), self.pix, QRectF(self.pix.rect()))
 
 
 class BulkDialog(QDialog):
@@ -190,14 +210,6 @@ class Main(QMainWindow):
         self.setWindowIcon(self.icon)
         ui.fit_window(self, 1240, 800)
         self.setMinimumSize(600, 420)
-        self.setStyleSheet("QMainWindow{background:#F6F2FA;} QMenuBar{background:#EDE6F4; color:#1B1040;} QMenu{background:white; color:#1B1040;} QMenu::item:selected{background:#FBDCE5;} QStatusBar{background:#EDE6F4;color:#5B5278;}"
-                           "QComboBox QAbstractItemView::item{min-height:24px; color:#1B1040; background:white;} QComboBox QAbstractItemView::item:selected,QComboBox QAbstractItemView::item:hover{background:#FBDCE5; color:#1B1040;}"
-                           "QComboBox QAbstractItemView{background:white; color:#1B1040; selection-background-color:#FBDCE5; selection-color:#1B1040; border:1px solid #D0C4E1;}"
-                           "QLineEdit,QPlainTextEdit,QComboBox,QSpinBox{background:white; border:1px solid #D0C4E1; border-radius:6px; padding:5px;}"
-                           "QPushButton{background:white; border:1px solid #D0C4E1; border-radius:6px; padding:6px 12px;}"
-                           "QPushButton:hover{background:#EDE6F4;}"
-                           "QPushButton#primary{background:qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #FF6F8E, stop:1 #FFB05A); color:#2A1241; border-color:#FF6F8E; font-weight:600;}"
-                           "QPushButton#primary:hover{background:qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #FF86A1, stop:1 #FFC273);}")
         self.logo = None
         self.label_cache = {}
         self.fields = {}
@@ -214,19 +226,19 @@ class Main(QMainWindow):
             [("new", "new", "New QR code (Ctrl+N)", self.start_new),
              ("open", "open", "Open project (Ctrl+O)", self.open_dialog),
              ("save", "save", "Save project (Ctrl+S)", self.save_project),
-             ("export", "export", "Export PNG, SVG or PDF", self.rail_export),
-             None,
-             ("bulk", "qr", "Many codes from a list", self.bulk),
-             ("copy", "images", "Copy the picture (Ctrl+C)", self.copy_image)],
+             ("export", "export", "Export PNG / SVG (PDF and more: click and choose)", self.rail_export)],
             [("settings", "settings", "Settings and help", self.rail_settings)])
+        if "export" in self.rail.buttons:
+            self.rail.buttons["export"].setText("  Export PNG / SVG")
         h.addWidget(self.rail, 0)
+        self._toast = None
         editor = QWidget()
         eh = QHBoxLayout(editor)
         eh.setContentsMargins(0, 0, 0, 0)
         eh.setSpacing(0)
+        self._more = self.right_panel()              # all the detailed settings: under "More options" in the left panel
         eh.addWidget(self.left_panel(), 0)
         eh.addWidget(self.center_panel(), 1)
-        eh.addWidget(self.right_panel(), 0)
         self.start = ui.StartScreen(
             "QR codes for links, Wi-Fi, menus, contacts and more - with your logo and colours",
             [("Create new project", "new", self.start_new, True), ("Open project …", "open", self.open_dialog, False)],
@@ -275,63 +287,348 @@ class Main(QMainWindow):
         m.addAction("Export PNG …", lambda: self.export("png"))
         m.addAction("Export SVG …", lambda: self.export("svg"))
         m.addAction("Export PDF …", lambda: self.export("pdf"))
+        m.addSeparator()
+        m.addAction("Copy the picture (Ctrl+C)", self.copy_image)
+        m.addAction("Many codes from a list …", self.bulk)
         b = self.rail.button("export")
-        m.exec(b.mapToGlobal(b.rect().topRight()))
+        m.exec(b.mapToGlobal(b.rect().bottomLeft()))
 
     def rail_settings(self):
         from PySide6.QtWidgets import QMenu
         m = QMenu(self)
+        m.addAction("New", self.start_new)
+        m.addAction("Open project …", self.open_dialog)
+        m.addAction("Save project as …", lambda: self.save_project(True))
+        m.addSeparator()
+        m.addAction("Many codes from a list …", self.bulk)
+        m.addAction("Copy the picture", self.copy_image)
+        m.addSeparator()
         m.addAction("About Digonto QR", self.about)
         b = self.rail.button("settings")
-        m.exec(b.mapToGlobal(b.rect().topRight()))
+        m.exec(b.mapToGlobal(b.rect().bottomRight()) - QPoint(m.sizeHint().width(), -4))
 
     # ---- panels
     def left_panel(self):
-        w = QFrame()
-        w.setFixedWidth(340)
-        w.setStyleSheet("QFrame#l{background:white; border-right:1px solid #DDD3E9;}")
-        w.setObjectName("l")
+        """prototype: CONTENT (type tabs + the fields), DOTS, EYES, COLORS, LOGO AND FRAME - and More options"""
+        outer = QScrollArea()
+        outer.setFixedWidth(330)
+        outer.setWidgetResizable(True)
+        outer.setFrameShape(QFrame.NoFrame)
+        outer.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        outer.setObjectName("dgLeft")
+        outer.setStyleSheet("/*dg-keep*/QScrollArea#dgLeft{background:transparent; border:none; border-right:1px solid rgba(255,255,255,0.10);}")
+        w = QWidget()
+        w.setStyleSheet("/*dg-keep*/background:transparent;")
         v = QVBoxLayout(w)
-        v.setContentsMargins(18, 14, 18, 14)
-        v.addWidget(labeled("Type"))
-        self.type = QComboBox()
+        v.setContentsMargins(14, 14, 14, 14)
+        v.setSpacing(8)
+        v.addWidget(labeled("Content"))
+        self.type = QComboBox()                       # (kept: the tabs below drive it)
         self.type.addItems(TYPES)
         self.type.currentTextChanged.connect(self.set_kind)
-        v.addWidget(self.type)
+        self.type.currentTextChanged.connect(lambda _t: self._sync_tiles())
+        tabs = QHBoxLayout()
+        tabs.setSpacing(4)
+        self.type_tabs = {}
+        for kind, icon in (("Link", "M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"),
+                           ("Wi-Fi", "M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0M2 8.8a15 15 0 0 1 20 0M12 20h.01"),
+                           ("Contact", "M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z")):
+            b = self._tab_btn(kind, icon)
+            b.clicked.connect(lambda _=False, k=kind: self.type.setCurrentText(k))
+            tabs.addWidget(b)
+            self.type_tabs[kind] = b
+        more = self._tab_btn("More", "M6 9l6 6 6-6")
+        more.setToolTip("Text, e-mail, phone, SMS, WhatsApp, location")
+        more.clicked.connect(self._type_menu)
+        self.more_tab = more
+        tabs.addWidget(more)
+        tabs.addStretch(1)
+        v.addLayout(tabs)
         self.form_host = QWidget()
         self.form = QFormLayout(self.form_host)
-        self.form.setContentsMargins(0, 8, 0, 0)
+        self.form.setContentsMargins(0, 2, 0, 0)
         self.form.setLabelAlignment(Qt.AlignLeft)
+        self.form.setRowWrapPolicy(QFormLayout.WrapAllRows)
         self.form.setFieldGrowthPolicy(QFormLayout.AllNonFixedFieldsGrow)
-        self.form.setVerticalSpacing(8)
+        self.form.setVerticalSpacing(6)
         v.addWidget(self.form_host)
-        v.addWidget(labeled("Error correction"))
+        # DOTS / EYES: tiles
+        v.addSpacing(4)
+        v.addWidget(labeled("Dots"))
+        self.dot_tiles = self._tiles(v, ["square", "dots", "rounded", "leaf"], "dot", lambda k: self._set_combo(self.dots, k))
+        v.addWidget(labeled("Eyes"))
+        self.eye_tiles = self._tiles(v, ["square", "rounded", "circle", "leaf"], "eye", self._set_eyes)
+        v.addWidget(labeled("Colors"))
+        row = QHBoxLayout()
+        row.setSpacing(8)
+        self.col_tiles = []
+        for c in ("#1D1548", "#4A1F6E", "#E8577E", "#000000"):
+            b = QPushButton()
+            b.setFixedSize(30, 30)
+            b.setCursor(Qt.PointingHandCursor)
+            b.setFocusPolicy(Qt.NoFocus)
+            b.setToolTip("Code colour " + c)
+            b.clicked.connect(lambda _=False, c=c: (self.fg.set(c), self.changed(), self._sync_tiles()))
+            row.addWidget(b)
+            self.col_tiles.append((c, b))
+        plus = QPushButton("+")
+        plus.setFixedSize(30, 30)
+        plus.setToolTip("Other code colour … (gradient, background and eye colours: More options)")
+        plus.setFocusPolicy(Qt.NoFocus)
+        plus.setStyleSheet("/*dg-keep*/QPushButton{border:1px solid rgba(255,255,255,0.18); border-radius:8px; background:transparent; color:#F3EAF7; font-size:16px; padding:0;"
+                           " min-height:28px; max-height:28px; min-width:28px; max-width:28px;}"
+                           " QPushButton:hover{background:rgba(255,255,255,0.08);}")
+        plus.clicked.connect(lambda: (self.fg.pick(), self._sync_tiles()))
+        row.addWidget(plus)
+        row.addStretch(1)
+        v.addLayout(row)
+        v.addWidget(labeled("Logo and frame"))
+        row = QHBoxLayout()
+        row.setSpacing(8)
+        self.logo_btn = self._pill("Logo", "M3 5h18v14H3zM3 16l5-5 4 4 3-3 6 6M8.5 9.5a1.5 1.5 0 1 0 0-.01")
+        self.logo_btn.clicked.connect(self._logo_click)
+        self.frame_btn = self._pill("Frame", "M3 7h18v10H3z")
+        self.frame_btn.setCheckable(True)
+        self.frame_btn.clicked.connect(self._frame_click)
+        row.addWidget(self.logo_btn)
+        row.addWidget(self.frame_btn)
+        row.addStretch(1)
+        v.addLayout(row)
+        v.addSpacing(6)
+        self.more_btn = QPushButton("More options  ▾")
+        self.more_btn.setCheckable(True)
+        self.more_btn.setFocusPolicy(Qt.NoFocus)
+        self.more_btn.setStyleSheet("/*dg-keep*/QPushButton{border:none; background:transparent; color:#BBA6CF; text-align:left; padding:4px 0; font-size:12px;}"
+                                    " QPushButton:hover{color:#FFD08A;}")
+        self.more_btn.toggled.connect(self._more_toggled)
+        v.addWidget(self.more_btn)
+        self.more_box = QWidget()
+        mv = QVBoxLayout(self.more_box)
+        mv.setContentsMargins(0, 0, 0, 0)
+        mv.addWidget(labeled("Error correction"))
         self.level = QComboBox()
         for t, _ in LEVELS:
             self.level.addItem(t)
         self.level.setCurrentIndex(1)
         self.level.currentIndexChanged.connect(self.changed)
-        v.addWidget(self.level)
-        self.hint = QLabel()
-        self.hint.setWordWrap(True)
-        self.hint.setStyleSheet("background:#EDE6F4; border-radius:8px; padding:9px; color:#5B5278; font-size:12px;")
-        v.addWidget(self.hint)
-        v.addStretch(1)
+        mv.addWidget(self.level)
+        inner = self._more.takeWidget()          # the old right column's content, without its own scroll bar
+        inner.setMaximumWidth(16777215)
+        inner.setStyleSheet("/*dg-keep*/background:transparent;")
+        self._more.deleteLater()
+        mv.addWidget(inner)
         b = QPushButton("Many codes from a list ...")
         b.clicked.connect(self.bulk)
-        v.addWidget(b)
-        return w
+        mv.addWidget(b)
+        self.more_box.setVisible(False)
+        v.addWidget(self.more_box)
+        self.hint = QLabel()
+        self.hint.setWordWrap(True)
+        self.hint.setStyleSheet("/*dg-keep*/background:rgba(255,255,255,0.05); border-radius:8px; padding:9px; color:#BBA6CF; font-size:12px;")
+        v.addWidget(self.hint)
+        v.addStretch(1)
+        outer.setWidget(w)
+        return outer
+
+    # ---- the prototype's small controls
+    TILE_QSS = ("/*dg-keep*/QPushButton{border:1px solid rgba(255,255,255,0.18); border-radius:8px; background:transparent; padding:0;"
+                " min-height:40px; max-height:40px; min-width:40px; max-width:40px;}"
+                " QPushButton:hover{background:rgba(255,255,255,0.08);}"
+                " QPushButton:checked{background:rgba(255,179,71,0.16); border:1px solid #FFB347;}")
+
+    def _line_icon(self, d, color="#F3EAF7", size=16):
+        fr = getattr(ui, "_dg_frame", None)
+        if fr is not None:
+            return fr.stroke_icon(d, size, color, 2.0)
+        return QIcon()
+
+    def _tab_btn(self, text, d):
+        b = QPushButton(" " + text)
+        b.setCheckable(True)
+        b.setIcon(self._line_icon(d, "#F3EAF7", 14))
+        b.setIconSize(QSize(14, 14))
+        b.setCursor(Qt.PointingHandCursor)
+        b.setFocusPolicy(Qt.NoFocus)
+        b.setStyleSheet("/*dg-keep*/QPushButton{border:1px solid transparent; border-radius:8px; background:transparent; padding:6px 8px;"
+                        " color:#F3EAF7; font-size:13px;} QPushButton:hover{background:rgba(255,255,255,0.06);}"
+                        " QPushButton:checked{background:rgba(255,179,71,0.16); color:#FFD08A;}")
+        return b
+
+    def _pill(self, text, d):
+        b = QPushButton(" " + text)
+        b.setIcon(self._line_icon(d))
+        b.setIconSize(QSize(16, 16))
+        b.setCursor(Qt.PointingHandCursor)
+        b.setFocusPolicy(Qt.NoFocus)
+        b.setFixedHeight(32)
+        b.setStyleSheet("/*dg-keep*/QPushButton{border:1px solid rgba(255,255,255,0.18); border-radius:8px; background:transparent; padding:0 12px;"
+                        " min-height:30px; max-height:30px;"
+                        " color:#F3EAF7; font-weight:600; font-size:13px;} QPushButton:hover{background:rgba(255,255,255,0.08);}"
+                        " QPushButton:checked{background:rgba(255,179,71,0.16); border:1px solid #FFB347; color:#FFD08A;}")
+        return b
+
+    def _tile_icon(self, kind, style):
+        pm = QPixmap(36, 36)
+        pm.fill(Qt.transparent)
+        p = QPainter(pm)
+        p.setRenderHint(QPainter.Antialiasing)
+        p.setPen(Qt.NoPen)
+        p.setBrush(QColor("#F3EAF7"))
+        r = QRectF(9, 9, 18, 18)
+        if kind == "eye":
+            outer = QPainterPath()
+            inner = QPainterPath()
+            if style == "circle":
+                outer.addEllipse(QRectF(5, 5, 26, 26)); inner.addEllipse(QRectF(9, 9, 18, 18))
+            elif style == "rounded":
+                outer.addRoundedRect(QRectF(5, 5, 26, 26), 8, 8); inner.addRoundedRect(QRectF(9, 9, 18, 18), 5, 5)
+            elif style == "leaf":
+                for path, rr, k in ((outer, QRectF(5, 5, 26, 26), 12), (inner, QRectF(9, 9, 18, 18), 8)):
+                    path.moveTo(rr.left() + k, rr.top()); path.lineTo(rr.right(), rr.top()); path.lineTo(rr.right(), rr.bottom() - k)
+                    path.quadTo(rr.right(), rr.bottom(), rr.right() - k, rr.bottom()); path.lineTo(rr.left(), rr.bottom())
+                    path.lineTo(rr.left(), rr.top() + k); path.quadTo(rr.left(), rr.top(), rr.left() + k, rr.top())
+            else:
+                outer.addRect(QRectF(5, 5, 26, 26)); inner.addRect(QRectF(9, 9, 18, 18))
+            p.drawPath(outer.subtracted(inner))
+            p.drawPath(QPainterPath(inner).translated(0, 0) if False else self._eye_dot(style))
+        elif style == "dots":
+            p.drawEllipse(r)
+        elif style == "rounded":
+            p.drawRoundedRect(r, 5, 5)
+        elif style == "leaf":
+            path = QPainterPath()
+            path.moveTo(r.left() + 9, r.top()); path.lineTo(r.right(), r.top()); path.lineTo(r.right(), r.bottom() - 9)
+            path.quadTo(r.right(), r.bottom(), r.right() - 9, r.bottom()); path.lineTo(r.left(), r.bottom()); path.lineTo(r.left(), r.top() + 9)
+            path.quadTo(r.left(), r.top(), r.left() + 9, r.top())
+            p.drawPath(path)
+        else:
+            p.drawRect(r)
+        p.end()
+        pm.setDevicePixelRatio(2)
+        return QIcon(pm)
+
+    def _eye_dot(self, style):
+        q = QPainterPath()
+        r = QRectF(13, 13, 10, 10)
+        if style == "circle":
+            q.addEllipse(r)
+        elif style == "rounded":
+            q.addRoundedRect(r, 3, 3)
+        else:
+            q.addRect(r)
+        return q
+
+    def _tiles(self, v, styles, kind, fn):
+        row = QHBoxLayout()
+        row.setSpacing(8)
+        out = {}
+        for st in styles:
+            b = QPushButton()
+            b.setCheckable(True)
+            b.setFixedSize(42, 42)
+            b.setIcon(self._tile_icon(kind, st))
+            b.setIconSize(QSize(18, 18))
+            b.setStyleSheet(self.TILE_QSS)
+            b.setCursor(Qt.PointingHandCursor)
+            b.setFocusPolicy(Qt.NoFocus)
+            b.setToolTip(NICE.get(st, st) + ("" if kind == "dot" else " eyes"))
+            b.clicked.connect(lambda _=False, st=st: (fn(st), self._sync_tiles()))
+            row.addWidget(b)
+            out[st] = b
+        row.addStretch(1)
+        v.addLayout(row)
+        return out
+
+    def _set_combo(self, combo, key):
+        i = combo.findData(key)
+        if i >= 0:
+            combo.setCurrentIndex(i)
+
+    def _set_eyes(self, key):
+        self._set_combo(self.eye_outer, key)
+        self._set_combo(self.eye_inner, {"leaf": "rounded"}.get(key, key))
+
+    def _type_menu(self):
+        from PySide6.QtWidgets import QMenu
+        m = QMenu(self)
+        for k in TYPES:
+            if k not in self.type_tabs:
+                m.addAction(k, lambda k=k: self.type.setCurrentText(k))
+        m.exec(self.more_tab.mapToGlobal(self.more_tab.rect().bottomLeft()))
+        self._sync_tiles()
+
+    def _logo_click(self):
+        if self.logo:
+            from PySide6.QtWidgets import QMenu
+            m = QMenu(self)
+            m.addAction("Choose another logo …", self.pick_logo)
+            m.addAction("Remove the logo", self.clear_logo)
+            m.exec(self.logo_btn.mapToGlobal(self.logo_btn.rect().bottomLeft()))
+        else:
+            self.pick_logo()
+        self._sync_tiles()
+
+    def _frame_click(self):
+        if self.frame.currentData() == "none":
+            self._set_combo(self.frame, "box")
+            if not self.label.text().strip():
+                self.label.setText("SCAN ME")
+            self.frame_color.set("#1D1548")
+            self.label_color.set("#FFFFFF")
+        else:
+            self._set_combo(self.frame, "none")
+        self.changed()
+        self._sync_tiles()
+
+    def _more_toggled(self, on):
+        self.more_box.setVisible(on)
+        self.more_btn.setText("More options  ▴" if on else "More options  ▾")
+
+    def _sync_tiles(self):
+        if not hasattr(self, "dot_tiles"):
+            return
+        for k, b in self.type_tabs.items():
+            b.setChecked(self.type.currentText() == k)
+        self.more_tab.setChecked(self.type.currentText() not in self.type_tabs)
+        for k, b in self.dot_tiles.items():
+            b.setChecked(self.dots.currentData() == k)
+        for k, b in self.eye_tiles.items():
+            b.setChecked(self.eye_outer.currentData() == k)
+        fg = QColor(self.fg.color).name().lower()
+        for c, b in self.col_tiles:
+            on = c.lower() == fg
+            b.setStyleSheet(f"/*dg-keep*/QPushButton{{background:{c}; border:{'2px solid #FFFFFF' if on else '1px solid rgba(255,255,255,0.18)'};"
+                            " border-radius:8px; padding:0; min-height:28px; max-height:28px; min-width:28px; max-width:28px;}")
+        self.logo_btn.setText(" Logo ✓" if self.logo else " Logo")
+        self.frame_btn.setChecked(self.frame.currentData() != "none")
+
+    def toast(self, text, ms=4000):
+        host = self.preview
+        if self._toast is None:
+            self._toast = QLabel(host)
+            self._toast.setStyleSheet("/*dg-keep*/background:rgba(21,16,47,0.92); color:#F3EAF7; border:1px solid rgba(255,255,255,0.14);"
+                                      " border-radius:8px; padding:6px 10px; font-size:12.5px;")
+            self._toast_t = QTimer(self, singleShot=True, timeout=self._toast.hide)
+        t = self._toast
+        t.setText(text)
+        t.adjustSize()
+        t.move(14, host.height() - t.height() - 14)
+        t.show()
+        t.raise_()
+        self._toast_t.start(max(2000, ms))
 
     def center_panel(self):
         w = QWidget()
         v = QVBoxLayout(w)
-        v.setContentsMargins(24, 24, 24, 14)
+        v.setContentsMargins(0, 0, 0, 10)
+        w.setObjectName("dgDesk")
+        w.setAttribute(Qt.WA_StyledBackground, True)
+        w.setStyleSheet("/*dg-keep*/QWidget#dgDesk{background:#2A2440;}")
         self.preview = Preview()
-        self.preview.setStyleSheet("background:white; border:1px solid #DDD3E9; border-radius:14px;")
         v.addWidget(self.preview, 1)
         self.info = QLabel("")
         self.info.setAlignment(Qt.AlignCenter)
-        self.info.setStyleSheet("color:#5B5278; font-size:12.5px;")
+        self.info.setStyleSheet("/*dg-keep*/color:#9C8FB5; font-size:12px; background:transparent;")
         v.addWidget(self.info)
         return w
 
@@ -398,7 +695,7 @@ class Main(QMainWindow):
 
         v.addWidget(labeled("Colors"))
         r5 = QHBoxLayout()
-        self.fg = ColorButton("#1B1040", self.changed)
+        self.fg = ColorButton("#1D1548", self.changed)
         self.fg2 = ColorButton("#C2395C", self.changed)
         self.bg = ColorButton("#FFFFFF", self.changed)
         r5.addWidget(QLabel("Code"))
@@ -598,6 +895,11 @@ class Main(QMainWindow):
         img = self.raster(svg, 900)
         self.preview.setText("")
         self.preview.show_image(img)
+        self._sync_tiles()
+        fr = getattr(self, "_dg_frame", None)
+        if fr is not None:
+            nm = os.path.splitext(os.path.basename(self.project_path))[0] if self.project_path else f"{self.kind} code"
+            fr.set_subtitle("· " + nm)
         n = qr.size
         self.info.setText(f"Version {qr.version}  -  {n} x {n} modules  -  correction {qr.level}  -  {len(text.encode())} bytes")
         notes = []
@@ -718,12 +1020,12 @@ class Main(QMainWindow):
         except (OSError, TooLong) as e:
             QMessageBox.warning(self, APP_NAME, f"Could not save:\n{e}")
             return
-        self.statusBar().showMessage(f"Saved {path}", 6000)
+        self.toast(f"Saved {path}", 6000)
 
     def copy_image(self):
         if getattr(self, "svg_text", None):
             QApplication.clipboard().setImage(self.raster(self.svg_text, 1200))
-            self.statusBar().showMessage("Copied the picture", 3000)
+            self.toast("Copied the picture", 3000)
 
     def bulk(self):
         dlg = BulkDialog(self)
@@ -793,11 +1095,11 @@ class Main(QMainWindow):
     def show_start(self):
         self.start.refresh()
         self.centre.setCurrentIndex(0)
-        self.rail.set_enabled(["save", "export", "copy", "bulk"], False)
+        self.rail.set_enabled(["save", "export"], False)
 
     def show_editor(self):
         self.centre.setCurrentIndex(1)
-        self.rail.set_enabled(["save", "export", "copy", "bulk"], True)
+        self.rail.set_enabled(["save", "export"], True)
 
     def start_new(self):
         self.new()
@@ -872,7 +1174,7 @@ class Main(QMainWindow):
         self.project_path = path
         add_recent(path)
         self._saved = self._snap()
-        self.statusBar().showMessage(f"Saved {path}", 5000)
+        self.toast(f"Saved {path}", 5000)
 
     def closeEvent(self, ev):
         if not self.maybe_save():
@@ -883,10 +1185,14 @@ class Main(QMainWindow):
         QTimer.singleShot(1500, lambda: os._exit(0))
 
     def about(self):
-        QMessageBox.about(self, f"About {APP_NAME}",
-                          f"<h3>{APP_NAME} {VERSION}</h3><p>QR codes for links, Wi-Fi, menus, contacts and more, with your own dots, "
-                          "corner eyes, colors, gradient, logo and frame. Export PNG, SVG or PDF; make many codes from a list.</p>"
-                          "<p>The QR encoder is built into this program (no extra QR library). Built with Qt for Python (PySide6-Essentials).</p>")
+        html = ("<p>QR codes for links, Wi-Fi, menus, contacts and more, with your own dots, corner eyes, colours, gradient, "
+                "logo and frame. Export PNG, SVG or PDF; make many codes from a list.</p>"
+                "<p>The QR encoder is built into this program (no extra QR library).</p>")
+        fr = getattr(ui, "_dg_frame", None)
+        if fr is not None and hasattr(fr, "about_window"):
+            fr.about_window(self, APP_NAME, VERSION, html, self.icon)
+        else:
+            QMessageBox.about(self, f"About {APP_NAME}", f"<h3>{APP_NAME} {VERSION}</h3>" + html)
 
 
 def main():
