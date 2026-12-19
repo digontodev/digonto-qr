@@ -57,7 +57,11 @@ def _data_modules(qr, skip):
     return dark
 
 
+PATH_CHUNK = 300                   # shapes per <path>: Qt's SVG reader cuts off very long path data (big codes)
+
+
 def _dots_path(dark, size, style, sz):
+    """the dark dots, as a list of path pieces (one per dot or bar)"""
     inset = (1 - sz) / 2
     g = lambda x, y: 0 <= x < size and 0 <= y < size and dark[y][x]
     out = []
@@ -78,7 +82,7 @@ def _dots_path(dark, size, style, sz):
                     b = e + 1
                 else:
                     b += 1
-        return "".join(out)
+        return out
     for y in range(size):
         for x in range(size):
             if not dark[y][x]:
@@ -104,7 +108,7 @@ def _dots_path(dark, size, style, sz):
                 tl = r if not g(x - 1, y) and not g(x, y - 1) else 0
                 br = r if not g(x + 1, y) and not g(x, y + 1) else 0
                 out.append(rrect(x + inset, y + inset, sz, sz, tl, 0, br, 0))
-    return "".join(out)
+    return out
 
 
 def _eye(ox, oy, outer, inner):
@@ -204,8 +208,8 @@ def build_svg(qr, style, logo=None, label=None, px_per_module=10):
     elif st["bg_on"]:
         s.append(f'<rect x="0" y="0" width="{n(W)}" height="{n(H)}" rx="{n(rad)}" fill="{st["bg"]}"/>')
     s.append(f'<g transform="translate({n(pad + q)} {n(pad + q)})">')
-    if dots_d:
-        s.append(f'<path d="{dots_d}" fill="{fg}"/>')
+    for k in range(0, len(dots_d), PATH_CHUNK):          # several short paths instead of one huge one
+        s.append(f'<path d="{"".join(dots_d[k:k + PATH_CHUNK])}" fill="{fg}"/>')
     s.append(f'<path d="{"".join(eye_outer_d)}" fill="{ec}" fill-rule="evenodd"/>')
     s.append(f'<path d="{"".join(eye_inner_d)}" fill="{ei}"/>')
     if box:
