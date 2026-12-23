@@ -171,7 +171,7 @@ class CreateActivity : AppCompatActivity() {
                     security = s; refresh()
                 }.lp(0, WRAP, 1f).apply { (layoutParams as LinearLayout.LayoutParams).marginEnd = dp(8) })
                 form.addView(row)
-                hiddenBox = CheckBox(this).apply { text = "Hidden network"; setTextColor(Dg.INK); setOnCheckedChangeListener { _, _ -> refresh() } }
+                hiddenBox = CheckBox(this).apply { setText("Hidden network"); setTextColor(Dg.INK); setOnCheckedChangeListener { _, _ -> refresh() } }
                 form.addView(hiddenBox)
             }
             Kind.CONTACT -> {
