@@ -15,6 +15,12 @@ targets:
     type: application
     platform: iOS
     sources: [DigontoQR]
+    info:
+      path: DigontoQR/Info.plist
+      properties:
+        UILaunchScreen:
+          UIColorName: LaunchBackground
+          UIImageName: LaunchLogo
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.digonto.qr
@@ -25,7 +31,6 @@ targets:
         INFOPLIST_KEY_CFBundleDisplayName: Digonto QR
         INFOPLIST_KEY_NSCameraUsageDescription: "Digonto QR uses the camera only to read codes. Nothing leaves your phone."
         INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription: "Digonto QR saves the codes you make to your photos."
-        INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: "UIInterfaceOrientationPortrait"
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
