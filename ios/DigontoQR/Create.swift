@@ -93,7 +93,7 @@ struct CreateView: View {
                             Text(k.rawValue).padding(.horizontal, 14).padding(.vertical, 8)
                                 .foregroundStyle(k == kind ? Dg.deep : Dg.ink)
                                 .background(Capsule().fill(k == kind ? AnyShapeStyle(Dg.main) : AnyShapeStyle(Color.white)))
-                                .overlay(Capsule().stroke(k == kind ? .clear : Color(red: 0.82, green: 0.77, blue: 0.88)))
+                                .overlay(Capsule().stroke(k == kind ? .clear : Dg.dyn(0xD1C4E0, 0x4A3D63)))
                                 .onTapGesture { kind = k }
                         } }
                     }
@@ -110,7 +110,7 @@ struct CreateView: View {
                     Text("Look").font(.headline).foregroundStyle(Dg.ink).padding(.top, 10)
                     HStack(spacing: 10) { ForEach(0..<colours.count, id: \.self) { i in
                         Circle().fill(LinearGradient(colors: [Color(colours[i].0), Color(colours[i].0), Color(colours[i].1)], startPoint: .topLeading, endPoint: .bottomTrailing))
-                            .frame(width: 36, height: 36).overlay(Circle().stroke(Color(red: 0.82, green: 0.77, blue: 0.88), lineWidth: 2))
+                            .frame(width: 36, height: 36).overlay(Circle().stroke(Dg.dyn(0xD1C4E0, 0x4A3D63), lineWidth: 2))
                             .onTapGesture { style.dark = colours[i].0; style.light = colours[i].1 }
                     } }
                     HStack(spacing: 8) {
@@ -120,8 +120,8 @@ struct CreateView: View {
                     HStack(spacing: 8) {
                         PhotosPicker(selection: $logoPick, matching: .images) {
                             Text("Add a logo").foregroundStyle(Dg.ink).frame(maxWidth: .infinity).padding(.vertical, 12)
-                                .background(RoundedRectangle(cornerRadius: 14).fill(.white))
-                                .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color(red: 0.82, green: 0.77, blue: 0.88)))
+                                .background(RoundedRectangle(cornerRadius: 14).fill(Dg.card))
+                                .overlay(RoundedRectangle(cornerRadius: 14).stroke(Dg.dyn(0xD1C4E0, 0x4A3D63)))
                         }
                         PlainButton(title: "No logo") { style.logo = nil }
                     }
@@ -130,8 +130,8 @@ struct CreateView: View {
                         if let img = current() {
                             ShareLink(item: Image(uiImage: img), preview: SharePreview("QR code", image: Image(uiImage: img))) {
                                 Text("Share").foregroundStyle(Dg.ink).frame(maxWidth: .infinity).padding(.vertical, 12)
-                                    .background(RoundedRectangle(cornerRadius: 14).fill(.white))
-                                    .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color(red: 0.82, green: 0.77, blue: 0.88)))
+                                    .background(RoundedRectangle(cornerRadius: 14).fill(Dg.card))
+                                    .overlay(RoundedRectangle(cornerRadius: 14).stroke(Dg.dyn(0xD1C4E0, 0x4A3D63)))
                             }.simultaneousGesture(TapGesture().onEnded { history.add(payload(), made: true) })
                         }
                     }.padding(.top, 8)
@@ -170,8 +170,8 @@ struct CreateView: View {
             Text(name).font(.subheadline.bold()).foregroundStyle(Dg.ink)
             TextField(hint, text: Binding(get: { f[name] ?? "" }, set: { f[name] = $0 }), axis: name == "Text" || name == "Message" ? .vertical : .horizontal)
                 .keyboardType(kb).textInputAutocapitalization(kb == .default ? .sentences : .never).autocorrectionDisabled(kb != .default)
-                .padding(12).background(RoundedRectangle(cornerRadius: 14).fill(.white))
-                .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color(red: 0.82, green: 0.77, blue: 0.88)))
+                .padding(12).background(RoundedRectangle(cornerRadius: 14).fill(Dg.card))
+                .overlay(RoundedRectangle(cornerRadius: 14).stroke(Dg.dyn(0xD1C4E0, 0x4A3D63)))
         }
     }
 
