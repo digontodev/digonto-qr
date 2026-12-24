@@ -5,12 +5,12 @@ plugins {
 
 android {
     namespace = "dev.digonto.qr"
-    compileSdk = 34
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "dev.digonto.qr"
         minSdk = 29                       // Android 10: saving into Documents needs no storage permission
-        targetSdk = 34
+        targetSdk = 36
         // the version of Digonto QR (digonto-app.json); the release workflow passes it in
         val ver = System.getenv("DG_VERSION") ?: "1.3.15"
         val v = ver.split(".").map { it.toIntOrNull() ?: 0 }
@@ -49,9 +49,6 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    kotlinOptions {
-        jvmTarget = "17"
-    }
     testOptions {
         unitTests.isReturnDefaultValues = true
     }
@@ -70,4 +67,8 @@ dependencies {
     // reading and making QR / bar codes, fully on the phone (no Google services) - Apache-2.0
     implementation("com.google.zxing:core:3.5.3")
     testImplementation("junit:junit:4.13.2")
+}
+
+kotlin {
+    compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) }
 }
