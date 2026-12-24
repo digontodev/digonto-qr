@@ -16,7 +16,7 @@ fun Activity.resultCard(r: Read, onAgain: (() -> Unit)?): View {
         setPadding(dp(18), dp(16), dp(18), dp(18))
         background = GradientDrawable().apply {
             cornerRadius = dpf(22f)
-            setColor(Color.WHITE)
+            setColor(Dg.CARD)
         }
     }
     card.addView(TextView(this).apply {

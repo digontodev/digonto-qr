@@ -66,7 +66,7 @@ class CreateActivity : AppCompatActivity() {
 
         image = ImageView(this).apply {
             adjustViewBounds = true
-            background = GradientDrawable().apply { cornerRadius = dpf(20f); setColor(Color.WHITE) }
+            background = GradientDrawable().apply { cornerRadius = dpf(20f); setColor(Dg.CARD) }
             setPadding(dp(10), dp(10), dp(10), dp(10))
         }
         val holder = LinearLayout(this).apply { gravity = Gravity.CENTER; setPadding(0, dp(14), 0, dp(4)) }
@@ -131,7 +131,7 @@ class CreateActivity : AppCompatActivity() {
             val on = k == kind
             setTextColor(if (on) Dg.DEEP else Dg.INK)
             background = if (on) GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, intArrayOf(Dg.ROSE, Dg.AMBER)).apply { cornerRadius = dpf(18f) }
-                         else GradientDrawable().apply { cornerRadius = dpf(18f); setColor(Color.WHITE); setStroke(dp(1), Dg.LINE) }
+                         else GradientDrawable().apply { cornerRadius = dpf(18f); setColor(Dg.CARD); setStroke(dp(1), Dg.LINE) }
             setOnClickListener { kind = k; buildChips(); buildForm(); refresh() }
         }, LinearLayout.LayoutParams(WRAP, WRAP).apply { marginEnd = dp(8) })
     }
@@ -145,7 +145,7 @@ class CreateActivity : AppCompatActivity() {
             gravity = Gravity.TOP or Gravity.START
             setTextColor(Dg.INK)
             setPadding(dp(14), dp(12), dp(14), dp(12))
-            background = GradientDrawable().apply { cornerRadius = dpf(14f); setColor(Color.WHITE); setStroke(dp(1), Dg.LINE) }
+            background = GradientDrawable().apply { cornerRadius = dpf(14f); setColor(Dg.CARD); setStroke(dp(1), Dg.LINE) }
             addTextChangedListener(object : TextWatcher {
                 override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
                 override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
