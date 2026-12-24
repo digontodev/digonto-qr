@@ -28,7 +28,7 @@ jobs:
           AUTH=(-allowProvisioningUpdates -authenticationKeyPath "$KP" -authenticationKeyID "$APPSTORE_KEY_ID" -authenticationKeyIssuerID "$APPSTORE_ISSUER_ID")
           xcodebuild -project "$NAME.xcodeproj" -scheme "$NAME" -destination generic/platform=iOS -configuration Release \
             -archivePath "$PWD/app.xcarchive" "${AUTH[@]}" -skipPackagePluginValidation -skipMacroValidation \
-            DEVELOPMENT_TEAM=FB6UMASLRF CODE_SIGN_STYLE=Automatic MARKETING_VERSION="$VER" CURRENT_PROJECT_VERSION="$BUILD" \
+            DEVELOPMENT_TEAM=FB6UMASLRF CODE_SIGNING_ALLOWED=NO MARKETING_VERSION="$VER" CURRENT_PROJECT_VERSION="$BUILD" \
             INFOPLIST_KEY_ITSAppUsesNonExemptEncryption=NO archive > xb.log 2>&1 \
             || { grep -E "error:|Error " xb.log | sort -u | head -60; tail -20 xb.log; exit 1; }
           cat > opts.plist <<PL
