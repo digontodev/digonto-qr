@@ -154,7 +154,7 @@ struct MainButton: View {
     let action: () -> Void
     var body: some View {
         Button(action: action) {
-            Text(title).font(.headline).foregroundStyle(Dg.deep).frame(maxWidth: .infinity).padding(.vertical, 14)
+            Text(title).font(.headline).foregroundStyle(.white).frame(maxWidth: .infinity).padding(.vertical, 14)
                 .background(RoundedRectangle(cornerRadius: 14).fill(Dg.main))
         }
     }

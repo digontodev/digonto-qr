@@ -92,7 +92,7 @@ struct CreateView: View {
                         HStack { ForEach(Kind.makeable) { k in
                             Text(k.rawValue).padding(.horizontal, 14).padding(.vertical, 8)
                                 .foregroundStyle(k == kind ? Dg.deep : Dg.ink)
-                                .background(Capsule().fill(k == kind ? AnyShapeStyle(Dg.main) : AnyShapeStyle(Color.white)))
+                                .background(Capsule().fill(k == kind ? AnyShapeStyle(Dg.main) : AnyShapeStyle(Dg.card)))
                                 .overlay(Capsule().stroke(k == kind ? .clear : Dg.dyn(0xD1C4E0, 0x4A3D63)))
                                 .onTapGesture { kind = k }
                         } }
