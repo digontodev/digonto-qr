@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 import AVFoundation
 import PhotosUI
 import CoreImage.CIFilterBuiltins
@@ -7,17 +8,25 @@ import CoreImage.CIFilterBuiltins
 // (link, text, Wi-Fi, contact, email, phone, SMS) with colours, round dots and a logo. No internet.
 
 enum Dg {
+    /// cards and bars: white in light mode, dark plum in dark mode
+    static let card = dyn(0xFFFFFF, 0x221A36)
+    static let wineFixed = Color(red: 0x8A / 255, green: 0x21 / 255, blue: 0x50 / 255)
+    /// a colour that follows the device: light-mode value, dark-mode value
+    static func dyn(_ light: UInt32, _ dark: UInt32) -> Color {
+        func c(_ v: UInt32) -> UIColor { UIColor(red: CGFloat((v >> 16) & 255) / 255, green: CGFloat((v >> 8) & 255) / 255, blue: CGFloat(v & 255) / 255, alpha: 1) }
+        return Color(UIColor { $0.userInterfaceStyle == .dark ? c(dark) : c(light) })
+    }
     static let night = Color(red: 0x1D / 255, green: 0x15 / 255, blue: 0x48 / 255)
     static let plum = Color(red: 0x4A / 255, green: 0x1F / 255, blue: 0x6E / 255)
-    static let wine = Color(red: 0x8A / 255, green: 0x21 / 255, blue: 0x50 / 255)
-    static let ink = Color(red: 0x1B / 255, green: 0x10 / 255, blue: 0x40 / 255)
-    static let soft = Color(red: 0x8A / 255, green: 0x7F / 255, blue: 0xA6 / 255)
-    static let paper = Color(red: 0xF6 / 255, green: 0xF2 / 255, blue: 0xFA / 255)
+    static let wine = dyn(0x8A2150, 0xFF8FA8)      // text/icons: wine in light, soft rose in dark
+    static let ink = dyn(0x1B1040, 0xF3EEFA)
+    static let soft = dyn(0x8A7FA6, 0xA99FC4)
+    static let paper = dyn(0xF6F2FA, 0x2B2240)
     static let rose = Color(red: 1, green: 0x6F / 255, blue: 0x8E / 255)
     static let amber = Color(red: 1, green: 0xB0 / 255, blue: 0x5A / 255)
-    static let deep = Color(red: 0x2A / 255, green: 0x12 / 255, blue: 0x41 / 255)
+    static let deep = dyn(0x2A1241, 0xFFFFFF)
     static let accent = Color(red: 0xC2 / 255, green: 0x39 / 255, blue: 0x5C / 255)
-    static let dusk = LinearGradient(colors: [night, plum, wine], startPoint: .topLeading, endPoint: .bottomTrailing)
+    static let dusk = LinearGradient(colors: [night, plum, wineFixed], startPoint: .topLeading, endPoint: .bottomTrailing)
     static let main = LinearGradient(colors: [rose, amber], startPoint: .leading, endPoint: .trailing)
 }
 
@@ -116,8 +125,8 @@ struct EntryRow: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(12)
-        .background(RoundedRectangle(cornerRadius: 14).fill(.white))
-        .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color(red: 0.82, green: 0.77, blue: 0.88)))
+        .background(RoundedRectangle(cornerRadius: 14).fill(Dg.card))
+        .overlay(RoundedRectangle(cornerRadius: 14).stroke(Dg.dyn(0xD1C4E0, 0x4A3D63)))
     }
 }
 
@@ -157,8 +166,8 @@ struct PlainButton: View {
     var body: some View {
         Button(action: action) {
             Text(title).foregroundStyle(Dg.ink).frame(maxWidth: .infinity).padding(.vertical, 12)
-                .background(RoundedRectangle(cornerRadius: 14).fill(.white))
-                .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color(red: 0.82, green: 0.77, blue: 0.88)))
+                .background(RoundedRectangle(cornerRadius: 14).fill(Dg.card))
+                .overlay(RoundedRectangle(cornerRadius: 14).stroke(Dg.dyn(0xD1C4E0, 0x4A3D63)))
         }
     }
 }
@@ -223,8 +232,8 @@ struct ResultCard: View {
                 PlainButton(title: "Copy") { UIPasteboard.general.string = read.text; copied = "Copied" }
                 ShareLink(item: read.text) {
                     Text("Share").foregroundStyle(Dg.ink).frame(maxWidth: .infinity).padding(.vertical, 12)
-                        .background(RoundedRectangle(cornerRadius: 14).fill(.white))
-                        .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color(red: 0.82, green: 0.77, blue: 0.88)))
+                        .background(RoundedRectangle(cornerRadius: 14).fill(Dg.card))
+                        .overlay(RoundedRectangle(cornerRadius: 14).stroke(Dg.dyn(0xD1C4E0, 0x4A3D63)))
                 }
                 PlainButton(title: "Make QR") { making = true }
             }
@@ -232,7 +241,7 @@ struct ResultCard: View {
             if let again { Button("Scan another", action: again).frame(maxWidth: .infinity).padding(.top, 8).foregroundStyle(Dg.accent) }
         }
         .padding(18)
-        .background(RoundedRectangle(cornerRadius: 22).fill(.white))
+        .background(RoundedRectangle(cornerRadius: 22).fill(Dg.card))
         .sheet(isPresented: $making) { CreateView(start: read.text).environmentObject(history) }
     }
 
