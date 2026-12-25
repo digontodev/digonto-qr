@@ -117,7 +117,7 @@ fun android.app.Activity.entryRow(e: Entry, onClick: () -> Unit): LinearLayout {
     val row = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         setPadding(dp(14), dp(10), dp(14), dp(10))
-        background = GradientDrawable().apply { cornerRadius = dpf(14f); setColor(Color.WHITE); setStroke(dp(1), Dg.LINE) }
+        background = GradientDrawable().apply { cornerRadius = dpf(14f); setColor(Dg.CARD); setStroke(dp(1), Dg.LINE) }
         setOnClickListener { onClick() }
     }
     row.addView(TextView(this).apply {
