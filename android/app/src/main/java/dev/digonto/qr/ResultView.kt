@@ -57,17 +57,17 @@ fun Activity.resultCard(r: Read, onAgain: (() -> Unit)?): View {
         card.addView(mainButton(label) { go() }.lp(MATCH, WRAP).apply { (layoutParams as LinearLayout.LayoutParams).topMargin = dp(8) })
     }
     val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-    row.addView(plainButton("Copy") { Actions.copy(this, r.text) }.lp(0, WRAP, 1f))
+    row.addView(plainButton(tr("Copy")) { Actions.copy(this, r.text) }.lp(0, WRAP, 1f))
     row.addView(View(this).lp(dp(8), 1))
-    row.addView(plainButton("Share") { Actions.shareText(this, r.text) }.lp(0, WRAP, 1f))
+    row.addView(plainButton(tr("Share")) { Actions.shareText(this, r.text) }.lp(0, WRAP, 1f))
     row.addView(View(this).lp(dp(8), 1))
-    row.addView(plainButton("Make QR") {
+    row.addView(plainButton(tr("Make QR")) {
         startActivity(Intent(this, CreateActivity::class.java).putExtra(CreateActivity.EXTRA_TEXT, r.text))
     }.lp(0, WRAP, 1f))
     card.addView(row.lp(MATCH, WRAP).apply { (layoutParams as LinearLayout.LayoutParams).topMargin = dp(8) })
     if (onAgain != null) {
         card.addView(TextView(this).apply {
-            text = "Scan another"
+            text = tr("Scan another")
             textSize = 15f
             gravity = android.view.Gravity.CENTER
             setTextColor(Dg.ACCENT)

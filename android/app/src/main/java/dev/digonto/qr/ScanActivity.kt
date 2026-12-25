@@ -43,7 +43,7 @@ class ScanActivity : AppCompatActivity() {
 
     private val askCamera = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
         if (ok) startCamera() else {
-            Toast.makeText(this, "Digonto QR needs the camera to scan. You can still read codes from pictures.", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, tr("Digonto QR needs the camera to scan. You can still read codes from pictures."), Toast.LENGTH_LONG).show()
             finish()
         }
     }
@@ -53,7 +53,7 @@ class ScanActivity : AppCompatActivity() {
         val bytes = try { contentResolver.openInputStream(uri)?.use { it.readBytes() } } catch (_: Exception) { null }
         val bmp = bytes?.let { QrImage.decodeFile(it) }
         val res = bmp?.let { QrImage.read(it) }
-        if (res == null) Toast.makeText(this, "No code found in this picture", Toast.LENGTH_LONG).show()
+        if (res == null) Toast.makeText(this, tr("No code found in this picture"), Toast.LENGTH_LONG).show()
         else found(res.text)
     }
 
@@ -69,15 +69,15 @@ class ScanActivity : AppCompatActivity() {
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(14), dp(18), dp(14), dp(10))
         }
-        top.addView(glassButton("‹  Back") { finish() })
+        top.addView(glassButton(tr("‹  Back")) { finish() })
         top.addView(View(this).lp(0, 1, 1f))
-        top.addView(glassButton("Light") { toggleTorch() })
+        top.addView(glassButton(tr("Light")) { toggleTorch() })
         top.addView(View(this).lp(dp(8), 1))
-        top.addView(glassButton("Picture") { pickPicture.launch("image/*") })
+        top.addView(glassButton(tr("Picture")) { pickPicture.launch("image/*") })
         root.addView(top, FrameLayout.LayoutParams(MATCH, WRAP, Gravity.TOP))
 
         hint = TextView(this).apply {
-            text = "Point the camera at a QR code or bar code"
+            text = tr("Point the camera at a QR code or bar code")
             textSize = 15f
             gravity = Gravity.CENTER
             setTextColor(Color.WHITE)
@@ -152,7 +152,7 @@ class ScanActivity : AppCompatActivity() {
 
     private fun toggleTorch() {
         val c = camera ?: return
-        if (!c.cameraInfo.hasFlashUnit()) { Toast.makeText(this, "This camera has no light", Toast.LENGTH_SHORT).show(); return }
+        if (!c.cameraInfo.hasFlashUnit()) { Toast.makeText(this, tr("This camera has no light"), Toast.LENGTH_SHORT).show(); return }
         torch = !torch
         c.cameraControl.enableTorch(torch)
     }

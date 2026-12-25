@@ -61,33 +61,33 @@ object Actions {
     }
 
     private fun open(ctx: Context, i: Intent) {
-        try { ctx.startActivity(i) } catch (_: Exception) { Toast.makeText(ctx, "No app on this phone can open it", Toast.LENGTH_LONG).show() }
+        try { ctx.startActivity(i) } catch (_: Exception) { Toast.makeText(ctx, tr("No app on this phone can open it"), Toast.LENGTH_LONG).show() }
     }
 
     /** the main action for each kind, with its button label */
     fun main(ctx: Context, r: Read): Pair<String, () -> Unit>? = when (r.kind) {
-        Kind.LINK -> "Open link" to { open(ctx, Intent(Intent.ACTION_VIEW, Uri.parse(r.field("Link") ?: r.text))) }
+        Kind.LINK -> "Open link" to { open(ctx, Intent(Intent.ACTION_VIEW, Uri.parse(r.field(tr("Link")) ?: r.text))) }
         Kind.EMAIL -> "Write email" to {
             val uri = if (r.text.uppercase().startsWith("MAILTO:")) Uri.parse(r.text)
-                      else Uri.parse(Codes.email(r.field("To") ?: "", r.field("Subject") ?: "", r.field("Message") ?: ""))
+                      else Uri.parse(Codes.email(r.field(tr("To")) ?: "", r.field(tr("Subject")) ?: "", r.field(tr("Message")) ?: ""))
             open(ctx, Intent(Intent.ACTION_SENDTO, uri))
         }
-        Kind.PHONE -> "Call" to { open(ctx, Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + (r.field("Number") ?: "")))) }
+        Kind.PHONE -> "Call" to { open(ctx, Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + (r.field(tr("Number")) ?: "")))) }
         Kind.SMS -> "Write SMS" to {
-            open(ctx, Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:" + (r.field("Number") ?: ""))).putExtra("sms_body", r.field("Message") ?: ""))
+            open(ctx, Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:" + (r.field(tr("Number")) ?: ""))).putExtra("sms_body", r.field(tr("Message")) ?: ""))
         }
         Kind.GEO -> "Show on map" to { open(ctx, Intent(Intent.ACTION_VIEW, Uri.parse(r.text.lowercase().let { if (it.startsWith("geo:")) r.text else "geo:${r.text}" }))) }
         Kind.CONTACT -> "Add to contacts" to {
             val i = Intent(Intent.ACTION_INSERT).setType(android.provider.ContactsContract.Contacts.CONTENT_TYPE)
-                .putExtra(android.provider.ContactsContract.Intents.Insert.NAME, r.field("Name") ?: "")
-                .putExtra(android.provider.ContactsContract.Intents.Insert.PHONE, r.field("Phone") ?: "")
-                .putExtra(android.provider.ContactsContract.Intents.Insert.EMAIL, r.field("Email") ?: "")
-                .putExtra(android.provider.ContactsContract.Intents.Insert.COMPANY, r.field("Company") ?: "")
+                .putExtra(android.provider.ContactsContract.Intents.Insert.NAME, r.field(tr("Name")) ?: "")
+                .putExtra(android.provider.ContactsContract.Intents.Insert.PHONE, r.field(tr("Phone")) ?: "")
+                .putExtra(android.provider.ContactsContract.Intents.Insert.EMAIL, r.field(tr("Email")) ?: "")
+                .putExtra(android.provider.ContactsContract.Intents.Insert.COMPANY, r.field(tr("Company")) ?: "")
             open(ctx, i)
         }
         Kind.WIFI -> "Copy password, open Wi-Fi" to {
             // Android lets apps only suggest networks; the simple, honest way: copy the password, open Wi-Fi settings
-            r.field("Password")?.let { copy(ctx, it, "Password copied - choose \"${r.field("Network")}\" and paste it") }
+            r.field(tr("Password"))?.let { copy(ctx, it, "Password copied - choose \"${r.field(tr("Network"))}\" and paste it") }
             open(ctx, Intent(Settings.ACTION_WIFI_SETTINGS))
         }
         Kind.PRODUCT -> "Search the number" to { open(ctx, Intent(Intent.ACTION_WEB_SEARCH).putExtra("query", r.text)) }
