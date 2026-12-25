@@ -35,7 +35,10 @@ struct DigontoQRApp: App {
     @StateObject private var history = HistoryStore()
     var body: some Scene {
         WindowGroup {
-            HomeView().environmentObject(history).tint(Dg.wine)
+            OpeningHost(title: "Digonto QR") {
+                HomeView().environmentObject(history).tint(Dg.wine)
+        
+            }
         }
     }
 }
