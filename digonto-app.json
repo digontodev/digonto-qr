@@ -1,7 +1,7 @@
 {
   "slug": "digonto-qr",
   "name": "Digonto QR",
-  "version": "1.4.4",
+  "version": "1.4.5",
   "comment": "QR codes for links, Wi-Fi, menus and contacts with your own dots, eyes, colors, logo and frame",
   "entry": "digonto_qr.py",
   "files": [
@@ -11,7 +11,9 @@
     "qrkit",
     "assets",
     "requirements.txt",
-    "README.txt"
+    "README.txt",
+    "digonto_i18n.py",
+    "i18n"
   ],
   "requirements": "requirements.txt",
   "check": "import PySide6.QtWidgets, PySide6.QtSvg; import qrkit.core, qrkit.render",
