@@ -1,4 +1,10 @@
 """Digonto QR - QR codes for links, Wi-Fi, menus and contacts, with your own style. PySide6 only."""
+try:
+    from digonto_i18n import tr as _t
+except ImportError:  # pragma: no cover
+    def _t(s):
+        return s
+
 import json
 import os
 import sys
@@ -166,18 +172,18 @@ class Preview(QLabel):
 class BulkDialog(QDialog):
     def __init__(self, parent):
         super().__init__(parent)
-        self.setWindowTitle("Many codes from a list")
+        self.setWindowTitle(_t("Many codes from a list"))
         self.resize(520, 440)
         lay = QVBoxLayout(self)
         lay.addWidget(QLabel("One code per line. Use  name ; text  to choose the file name (for example  table-1 ; https://pizzneapol.de/t/1)."))
         self.box = QPlainTextEdit()
         lay.addWidget(self.box, 1)
         row = QHBoxLayout()
-        row.addWidget(QLabel("Format"))
+        row.addWidget(QLabel(_t("Format")))
         self.fmt = QComboBox()
         self.fmt.addItems(["PNG", "SVG", "PDF"])
         row.addWidget(self.fmt)
-        row.addWidget(QLabel("Size (PNG)"))
+        row.addWidget(QLabel(_t("Size (PNG)")))
         self.px = QSpinBox()
         self.px.setRange(200, 8000)
         self.px.setValue(1200)
@@ -229,7 +235,7 @@ class Main(QMainWindow):
              ("export", "export", "Export PNG / SVG (PDF and more: click and choose)", self.rail_export)],
             [("settings", "settings", "Settings and help", self.rail_settings)])
         if "export" in self.rail.buttons:
-            self.rail.buttons["export"].setText("  Export PNG / SVG")
+            self.rail.buttons["export"].setText(_t("  Export PNG / SVG"))
         h.addWidget(self.rail, 0)
         self._toast = None
         editor = QWidget()
@@ -264,7 +270,7 @@ class Main(QMainWindow):
     # ---- menu
     def build_menu(self):
         mb = self.menuBar()
-        fm = mb.addMenu("File")
+        fm = mb.addMenu(_t("File"))
         for text, sc, fn in (("New", "Ctrl+N", self.new), ("Open project ...", "Ctrl+O", self.open_dialog),
                              ("Save project", "Ctrl+S", self.save_project), ("Save project as ...", "Ctrl+Shift+S", lambda: self.save_project(True)), ("Close project", "Ctrl+W", self.new)):
             fm.addAction(QAction(text, self, shortcut=sc, triggered=fn))
@@ -272,38 +278,38 @@ class Main(QMainWindow):
         for text, fn in (("Export PNG ...", lambda: self.export("png")), ("Export SVG ...", lambda: self.export("svg")),
                          ("Export PDF ...", lambda: self.export("pdf")), ("Many codes from a list ...", self.bulk)):
             fm.addAction(QAction(text, self, triggered=fn))
-        fm.addAction(QAction("Copy image", self, shortcut="Ctrl+C", triggered=self.copy_image))
+        fm.addAction(QAction(_t("Copy image"), self, shortcut="Ctrl+C", triggered=self.copy_image))
         fm.addSeparator()
-        fm.addAction(QAction("Exit", self, shortcut="Ctrl+Q", triggered=self.close))
-        fm.addAction(QAction("Quit (force)", self, shortcut="Ctrl+Shift+Q", triggered=lambda: os._exit(0)))
-        hm = mb.addMenu("Help")
-        hm.addAction(QAction("About Digonto QR", self, triggered=self.about))
+        fm.addAction(QAction(_t("Exit"), self, shortcut="Ctrl+Q", triggered=self.close))
+        fm.addAction(QAction(_t("Quit (force)"), self, shortcut="Ctrl+Shift+Q", triggered=lambda: os._exit(0)))
+        hm = mb.addMenu(_t("Help"))
+        hm.addAction(QAction(_t("About Digonto QR"), self, triggered=self.about))
 
     def rail_export(self):
         from PySide6.QtWidgets import QMenu
         m = QMenu(self)
-        m.addAction("Save project as …", lambda: self.save_project(True))
+        m.addAction(_t("Save project as …"), lambda: self.save_project(True))
         m.addSeparator()
-        m.addAction("Export PNG …", lambda: self.export("png"))
-        m.addAction("Export SVG …", lambda: self.export("svg"))
-        m.addAction("Export PDF …", lambda: self.export("pdf"))
+        m.addAction(_t("Export PNG …"), lambda: self.export("png"))
+        m.addAction(_t("Export SVG …"), lambda: self.export("svg"))
+        m.addAction(_t("Export PDF …"), lambda: self.export("pdf"))
         m.addSeparator()
-        m.addAction("Copy the picture (Ctrl+C)", self.copy_image)
-        m.addAction("Many codes from a list …", self.bulk)
+        m.addAction(_t("Copy the picture (Ctrl+C)"), self.copy_image)
+        m.addAction(_t("Many codes from a list …"), self.bulk)
         b = self.rail.button("export")
         m.exec(b.mapToGlobal(b.rect().bottomLeft()))
 
     def rail_settings(self):
         from PySide6.QtWidgets import QMenu
         m = QMenu(self)
-        m.addAction("New", self.start_new)
-        m.addAction("Open project …", self.open_dialog)
-        m.addAction("Save project as …", lambda: self.save_project(True))
+        m.addAction(_t("New"), self.start_new)
+        m.addAction(_t("Open project …"), self.open_dialog)
+        m.addAction(_t("Save project as …"), lambda: self.save_project(True))
         m.addSeparator()
-        m.addAction("Many codes from a list …", self.bulk)
-        m.addAction("Copy the picture", self.copy_image)
+        m.addAction(_t("Many codes from a list …"), self.bulk)
+        m.addAction(_t("Copy the picture"), self.copy_image)
         m.addSeparator()
-        m.addAction("About Digonto QR", self.about)
+        m.addAction(_t("About Digonto QR"), self.about)
         b = self.rail.button("settings")
         m.exec(b.mapToGlobal(b.rect().bottomRight()) - QPoint(m.sizeHint().width(), -4))
 
@@ -338,7 +344,7 @@ class Main(QMainWindow):
             tabs.addWidget(b)
             self.type_tabs[kind] = b
         more = self._tab_btn("More", "M6 9l6 6 6-6")
-        more.setToolTip("Text, e-mail, phone, SMS, WhatsApp, location")
+        more.setToolTip(_t("Text, e-mail, phone, SMS, WhatsApp, location"))
         more.clicked.connect(self._type_menu)
         self.more_tab = more
         tabs.addWidget(more)
@@ -367,13 +373,13 @@ class Main(QMainWindow):
             b.setFixedSize(30, 30)
             b.setCursor(Qt.PointingHandCursor)
             b.setFocusPolicy(Qt.NoFocus)
-            b.setToolTip("Code colour " + c)
+            b.setToolTip(_t("Code colour ") + c)
             b.clicked.connect(lambda _=False, c=c: (self.fg.set(c), self.changed(), self._sync_tiles()))
             row.addWidget(b)
             self.col_tiles.append((c, b))
         plus = QPushButton("+")
         plus.setFixedSize(30, 30)
-        plus.setToolTip("Other code colour … (gradient, background and eye colours: More options)")
+        plus.setToolTip(_t("Other code colour … (gradient, background and eye colours: More options)"))
         plus.setFocusPolicy(Qt.NoFocus)
         plus.setStyleSheet("/*dg-keep*/QPushButton{border:1px solid rgba(255,255,255,0.18); border-radius:8px; background:transparent; color:#F3EAF7; font-size:16px; padding:0;"
                            " min-height:28px; max-height:28px; min-width:28px; max-width:28px;}"
@@ -395,7 +401,7 @@ class Main(QMainWindow):
         row.addStretch(1)
         v.addLayout(row)
         v.addSpacing(6)
-        self.more_btn = QPushButton("More options  ▾")
+        self.more_btn = QPushButton(_t("More options  ▾"))
         self.more_btn.setCheckable(True)
         self.more_btn.setFocusPolicy(Qt.NoFocus)
         self.more_btn.setStyleSheet("/*dg-keep*/QPushButton{border:none; background:transparent; color:#BBA6CF; text-align:left; padding:4px 0; font-size:12px;}"
@@ -417,7 +423,7 @@ class Main(QMainWindow):
         inner.setStyleSheet("/*dg-keep*/background:transparent;")
         self._more.deleteLater()
         mv.addWidget(inner)
-        b = QPushButton("Many codes from a list ...")
+        b = QPushButton(_t("Many codes from a list ..."))
         b.clicked.connect(self.bulk)
         mv.addWidget(b)
         self.more_box.setVisible(False)
@@ -561,8 +567,8 @@ class Main(QMainWindow):
         if self.logo:
             from PySide6.QtWidgets import QMenu
             m = QMenu(self)
-            m.addAction("Choose another logo …", self.pick_logo)
-            m.addAction("Remove the logo", self.clear_logo)
+            m.addAction(_t("Choose another logo …"), self.pick_logo)
+            m.addAction(_t("Remove the logo"), self.clear_logo)
             m.exec(self.logo_btn.mapToGlobal(self.logo_btn.rect().bottomLeft()))
         else:
             self.pick_logo()
@@ -572,7 +578,7 @@ class Main(QMainWindow):
         if self.frame.currentData() == "none":
             self._set_combo(self.frame, "box")
             if not self.label.text().strip():
-                self.label.setText("SCAN ME")
+                self.label.setText(_t("SCAN ME"))
             self.frame_color.set("#1D1548")
             self.label_color.set("#FFFFFF")
         else:
@@ -582,7 +588,7 @@ class Main(QMainWindow):
 
     def _more_toggled(self, on):
         self.more_box.setVisible(on)
-        self.more_btn.setText("More options  ▴" if on else "More options  ▾")
+        self.more_btn.setText(_t("More options  ▴") if on else "More options  ▾")
 
     def _sync_tiles(self):
         if not hasattr(self, "dot_tiles"):
@@ -599,7 +605,7 @@ class Main(QMainWindow):
             on = c.lower() == fg
             b.setStyleSheet(f"/*dg-keep*/QPushButton{{background:{c}; border:{'2px solid #FFFFFF' if on else '1px solid rgba(255,255,255,0.18)'};"
                             " border-radius:8px; padding:0; min-height:28px; max-height:28px; min-width:28px; max-width:28px;}")
-        self.logo_btn.setText(" Logo ✓" if self.logo else " Logo")
+        self.logo_btn.setText(_t(" Logo ✓") if self.logo else " Logo")
         self.frame_btn.setChecked(self.frame.currentData() != "none")
 
     def toast(self, text, ms=4000):
@@ -657,7 +663,7 @@ class Main(QMainWindow):
         self.dots = combo(render.DOT_STYLES, "square")
         v.addWidget(self.dots)
         row = QHBoxLayout()
-        row.addWidget(QLabel("Dot size"))
+        row.addWidget(QLabel(_t("Dot size")))
         self.dot_size = QSlider(Qt.Horizontal)
         self.dot_size.setRange(50, 100)
         self.dot_size.setValue(100)
@@ -669,14 +675,14 @@ class Main(QMainWindow):
         self.eye_outer = combo(render.EYE_OUTER, "square")
         self.eye_inner = combo(render.EYE_INNER, "square")
         r2 = QHBoxLayout()
-        r2.addWidget(QLabel("Frame"))
+        r2.addWidget(QLabel(_t("Frame")))
         r2.addWidget(self.eye_outer, 1)
         v.addLayout(r2)
         r3 = QHBoxLayout()
-        r3.addWidget(QLabel("Center"))
+        r3.addWidget(QLabel(_t("Center")))
         r3.addWidget(self.eye_inner, 1)
         v.addLayout(r3)
-        self.eye_same = QCheckBox("Same as the dots")
+        self.eye_same = QCheckBox(_t("Same as the dots"))
         self.eye_same.setChecked(True)
         self.eye_same.toggled.connect(self.changed)
         self.eye_same.toggled.connect(lambda on: [b.setEnabled(not on) for b in (self.eye_c1, self.eye_c2)])
@@ -684,9 +690,9 @@ class Main(QMainWindow):
         r4 = QHBoxLayout()
         self.eye_c1 = ColorButton("#000000", self.changed)
         self.eye_c2 = ColorButton("#000000", self.changed)
-        r4.addWidget(QLabel("Frame"))
+        r4.addWidget(QLabel(_t("Frame")))
         r4.addWidget(self.eye_c1)
-        r4.addWidget(QLabel("Dot"))
+        r4.addWidget(QLabel(_t("Dot")))
         r4.addWidget(self.eye_c2)
         r4.addStretch()
         v.addLayout(r4)
@@ -698,14 +704,14 @@ class Main(QMainWindow):
         self.fg = ColorButton("#1D1548", self.changed)
         self.fg2 = ColorButton("#C2395C", self.changed)
         self.bg = ColorButton("#FFFFFF", self.changed)
-        r5.addWidget(QLabel("Code"))
+        r5.addWidget(QLabel(_t("Code")))
         r5.addWidget(self.fg)
-        r5.addWidget(QLabel("Back"))
+        r5.addWidget(QLabel(_t("Back")))
         r5.addWidget(self.bg)
         r5.addStretch()
         v.addLayout(r5)
-        self.bg_on = QCheckBox("Solid background")
-        self.bg_on.setToolTip("Off = transparent background")
+        self.bg_on = QCheckBox(_t("Solid background"))
+        self.bg_on.setToolTip(_t("Off = transparent background"))
         self.bg_on.setChecked(True)
         self.bg_on.toggled.connect(self.changed)
         v.addWidget(self.bg_on)
@@ -718,7 +724,7 @@ class Main(QMainWindow):
         r6.addWidget(self.fg2)
         v.addLayout(r6)
         r7 = QHBoxLayout()
-        r7.addWidget(QLabel("Angle"))
+        r7.addWidget(QLabel(_t("Angle")))
         self.angle = QSlider(Qt.Horizontal)
         self.angle.setRange(0, 360)
         self.angle.setValue(45)
@@ -728,15 +734,15 @@ class Main(QMainWindow):
 
         v.addWidget(labeled("Logo in the middle"))
         r8 = QHBoxLayout()
-        b = QPushButton("Choose ...")
+        b = QPushButton(_t("Choose ..."))
         b.clicked.connect(self.pick_logo)
-        c = QPushButton("Clear")
+        c = QPushButton(_t("Clear"))
         c.clicked.connect(self.clear_logo)
         r8.addWidget(b, 1)
         r8.addWidget(c, 1)
         v.addLayout(r8)
         r9 = QHBoxLayout()
-        r9.addWidget(QLabel("Size"))
+        r9.addWidget(QLabel(_t("Size")))
         self.logo_size = QSlider(Qt.Horizontal)
         self.logo_size.setRange(8, 30)
         self.logo_size.setValue(20)
@@ -746,7 +752,7 @@ class Main(QMainWindow):
         r10 = QHBoxLayout()
         self.plate = combo(render.PLATES, "rounded")
         self.plate_color = ColorButton("#FFFFFF", self.changed)
-        r10.addWidget(QLabel("Behind it"))
+        r10.addWidget(QLabel(_t("Behind it")))
         r10.addWidget(self.plate, 1)
         r10.addWidget(self.plate_color)
         v.addLayout(r10)
@@ -755,15 +761,15 @@ class Main(QMainWindow):
         self.frame = combo(render.FRAMES, "none")
         v.addWidget(self.frame)
         self.label = QLineEdit()
-        self.label.setPlaceholderText("Text under the code, for example Scan for our menu")
+        self.label.setPlaceholderText(_t("Text under the code, for example Scan for our menu"))
         self.label.textChanged.connect(self.changed)
         v.addWidget(self.label)
         r11 = QHBoxLayout()
         self.frame_color = ColorButton("#C2395C", self.changed)
-        r11.addWidget(QLabel("Color"))
+        r11.addWidget(QLabel(_t("Color")))
         r11.addWidget(self.frame_color)
         self.label_color = ColorButton("#FFFFFF", self.changed)
-        r11.addWidget(QLabel("Text"))
+        r11.addWidget(QLabel(_t("Text")))
         r11.addWidget(self.label_color)
         r11.addStretch()
         v.addLayout(r11)
@@ -776,14 +782,14 @@ class Main(QMainWindow):
             r12.addWidget(b)
         v.addLayout(r12)
         r13 = QHBoxLayout()
-        r13.addWidget(QLabel("PNG size"))
+        r13.addWidget(QLabel(_t("PNG size")))
         self.png_px = QSpinBox()
         self.png_px.setRange(200, 10000)
         self.png_px.setValue(2000)
         self.png_px.setSuffix(" px")
         r13.addWidget(self.png_px)
         v.addLayout(r13)
-        sv = QPushButton("Save project")
+        sv = QPushButton(_t("Save project"))
         sv.setObjectName("primary")
         sv.clicked.connect(lambda: self.save_project())
         v.addWidget(sv)
@@ -880,15 +886,15 @@ class Main(QMainWindow):
         if not text:
             self.preview.clear()
             self.preview.pix = None
-            self.preview.setText("Fill in the form on the left")
+            self.preview.setText(_t("Fill in the form on the left"))
             self.info.setText("")
-            self.hint.setText("Your code appears here while you type.")
+            self.hint.setText(_t("Your code appears here while you type."))
             return
         try:
             svg, qr = self.svg(text)
         except TooLong:
             self.preview.pix = None
-            self.preview.setText("Too much text for one QR code.\nShorten it or lower the error correction.")
+            self.preview.setText(_t("Too much text for one QR code.\nShorten it or lower the error correction."))
             self.info.setText("")
             return
         self.svg_text, self.qr = svg, qr
@@ -947,7 +953,7 @@ class Main(QMainWindow):
 
     # ---- logo
     def pick_logo(self):
-        path, _ = QFileDialog.getOpenFileName(self, "Choose a logo", "", "Images (*.png *.jpg *.jpeg *.webp *.bmp *.svg)")
+        path, _ = QFileDialog.getOpenFileName(self, _t("Choose a logo"), "", "Images (*.png *.jpg *.jpeg *.webp *.bmp *.svg)")
         if not path:
             return
         img = QImage(path)
@@ -1002,7 +1008,7 @@ class Main(QMainWindow):
             pw.setResolution(600)
             pw.setPageSize(QPageSize(QSizeF(w_mm, h_mm), QPageSize.Millimeter))
             pw.setPageMargins(QMarginsF(0, 0, 0, 0))
-            pw.setTitle("QR code")
+            pw.setTitle(_t("QR code"))
             p = QPainter(pw)
             r.render(p, QRectF(0, 0, pw.width(), pw.height()))
             p.end()
@@ -1034,7 +1040,7 @@ class Main(QMainWindow):
         items = dlg.entries()
         if not items:
             return
-        folder = QFileDialog.getExistingDirectory(self, "Save the codes in this folder")
+        folder = QFileDialog.getExistingDirectory(self, _t("Save the codes in this folder"))
         if not folder:
             return
         fmt = dlg.fmt.currentText().lower()
@@ -1117,7 +1123,7 @@ class Main(QMainWindow):
         self._saved = self._snap()
 
     def open_dialog(self):
-        path, _ = QFileDialog.getOpenFileName(self, "Open project", "", "Digonto QR project (*.dqr *.pqr)")
+        path, _ = QFileDialog.getOpenFileName(self, _t("Open project"), "", "Digonto QR project (*.dqr *.pqr)")
         if path and self.maybe_save():
             self.open_project(path)
 
