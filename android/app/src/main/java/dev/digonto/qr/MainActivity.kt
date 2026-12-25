@@ -22,23 +22,23 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(Dg.PAPER) }
-        root.addView(header("Digonto QR", "Scan and make QR codes - offline", null))
+        root.addView(header(tr("Digonto QR"), "Scan and make QR codes - offline", null))
         val scroll = ScrollView(this)
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(18), dp(18), dp(18), dp(24)) }
 
-        col.addView(mainButton("Scan a code") { startActivity(Intent(this, ScanActivity::class.java)) }.lp(MATCH, WRAP))
+        col.addView(mainButton(tr("Scan a code")) { startActivity(Intent(this, ScanActivity::class.java)) }.lp(MATCH, WRAP))
         col.addView(TextView(this).apply {
-            text = "QR codes, bar codes, Wi-Fi, contacts, links - the camera finds them by itself."
+            text = tr("QR codes, bar codes, Wi-Fi, contacts, links - the camera finds them by itself.")
             textSize = 13f
             setTextColor(Dg.SOFT)
             setPadding(dp(4), dp(8), dp(4), dp(16))
         })
-        col.addView(plainButton("Make a QR code") { startActivity(Intent(this, CreateActivity::class.java)) }.lp(MATCH, WRAP))
-        col.addView(plainButton("History") { startActivity(Intent(this, HistoryActivity::class.java)) }
+        col.addView(plainButton(tr("Make a QR code")) { startActivity(Intent(this, CreateActivity::class.java)) }.lp(MATCH, WRAP))
+        col.addView(plainButton(tr("History")) { startActivity(Intent(this, HistoryActivity::class.java)) }
             .lp(MATCH, WRAP).apply { (layoutParams as LinearLayout.LayoutParams).topMargin = dp(10) })
 
         col.addView(TextView(this).apply {
-            text = "Recent"
+            text = tr("Recent")
             textSize = 15f
             setTextColor(Dg.INK)
             setTypeface(typeface, Typeface.BOLD)
@@ -47,7 +47,7 @@ class MainActivity : AppCompatActivity() {
         recentBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         col.addView(recentBox)
         col.addView(TextView(this).apply {
-            text = "Digonto QR works without internet - nothing you scan leaves your phone.\n" +
+            text = tr("Digonto QR works without internet - nothing you scan leaves your phone.\n") +
                    "Version ${packageManager.getPackageInfo(packageName, 0).versionName} · digonto.dev"
             textSize = 12f
             gravity = Gravity.CENTER
@@ -57,7 +57,7 @@ class MainActivity : AppCompatActivity() {
         scroll.addView(col)
         root.addView(scroll, LinearLayout.LayoutParams(MATCH, 0, 1f))
         setContentView(root)
-        if (savedInstanceState == null) Splash.show(this, "Digonto QR")
+        if (savedInstanceState == null) Splash.show(this, tr("Digonto QR"))
         handleIntent(intent)
     }
 
@@ -79,7 +79,7 @@ class MainActivity : AppCompatActivity() {
             val uri: Uri? = if (Build.VERSION.SDK_INT >= 33) i.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java) else i.getParcelableExtra(Intent.EXTRA_STREAM)
             val bytes = uri?.let { try { contentResolver.openInputStream(it)?.use { s -> s.readBytes() } } catch (_: Exception) { null } }
             val res = bytes?.let { QrImage.decodeFile(it) }?.let { QrImage.read(it) }
-            if (res == null) Toast.makeText(this, "No code found in this picture", Toast.LENGTH_LONG).show()
+            if (res == null) Toast.makeText(this, tr("No code found in this picture"), Toast.LENGTH_LONG).show()
             else { History.add(this, res.text, false); showRead(res.text) }
         } else if (type == "text/plain") {
             i.getStringExtra(Intent.EXTRA_TEXT)?.let { startActivity(Intent(this, CreateActivity::class.java).putExtra(CreateActivity.EXTRA_TEXT, it)) }
@@ -92,7 +92,7 @@ class MainActivity : AppCompatActivity() {
         val box = LinearLayout(this).apply { setPadding(dp(8), dp(8), dp(8), dp(8)) }
         box.addView(resultCard(Codes.parse(text), null), LinearLayout.LayoutParams(MATCH, WRAP))
         scroll.addView(box)
-        AlertDialog.Builder(this).setView(scroll).setPositiveButton("Close", null).show()
+        AlertDialog.Builder(this).setView(scroll).setPositiveButton(tr("Close"), null).show()
     }
 
     private fun fillRecent() {
@@ -100,7 +100,7 @@ class MainActivity : AppCompatActivity() {
         val list = History.all(this).take(5)
         if (list.isEmpty()) {
             recentBox.addView(TextView(this).apply {
-                text = "Codes you scan or make show up here."
+                text = tr("Codes you scan or make show up here.")
                 textSize = 14f
                 setTextColor(Dg.SOFT)
                 setPadding(dp(4), dp(4), 0, 0)

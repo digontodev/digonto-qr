@@ -47,7 +47,7 @@ class CreateActivity : AppCompatActivity() {
     private val pickLogo = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri == null) return@registerForActivityResult
         val bmp = try { contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) } } catch (_: Exception) { null }
-        if (bmp == null) { Toast.makeText(this, "That picture could not be read", Toast.LENGTH_SHORT).show(); return@registerForActivityResult }
+        if (bmp == null) { Toast.makeText(this, tr("That picture could not be read"), Toast.LENGTH_SHORT).show(); return@registerForActivityResult }
         val s = 256
         val f = s.toFloat() / maxOf(bmp.width, bmp.height)
         style = style.copy(logo = Bitmap.createScaledBitmap(bmp, (bmp.width * f).toInt().coerceAtLeast(1), (bmp.height * f).toInt().coerceAtLeast(1), true))
@@ -57,7 +57,7 @@ class CreateActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(Dg.PAPER) }
-        root.addView(header("Make a code", null) { finish() })
+        root.addView(header(tr("Make a code"), null) { finish() })
         val scroll = ScrollView(this)
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(16), dp(14), dp(16), dp(24)) }
 
@@ -78,7 +78,7 @@ class CreateActivity : AppCompatActivity() {
         form = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         col.addView(form)
 
-        col.addView(label("Look"))
+        col.addView(label(tr("Look")))
         val sw = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         for ((dark, light) in colours) sw.addView(View(this).apply {
             background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(dark, dark, light)).apply {
@@ -88,20 +88,20 @@ class CreateActivity : AppCompatActivity() {
         }, LinearLayout.LayoutParams(dp(36), dp(36)).apply { marginEnd = dp(10) })
         col.addView(sw)
         val looks = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(10), 0, 0) }
-        looks.addView(plainButton("Square dots") { style = style.copy(round = false); refresh() }.lp(0, WRAP, 1f))
+        looks.addView(plainButton(tr("Square dots")) { style = style.copy(round = false); refresh() }.lp(0, WRAP, 1f))
         looks.addView(View(this).lp(dp(8), 1))
-        looks.addView(plainButton("Round dots") { style = style.copy(round = true); refresh() }.lp(0, WRAP, 1f))
+        looks.addView(plainButton(tr("Round dots")) { style = style.copy(round = true); refresh() }.lp(0, WRAP, 1f))
         col.addView(looks)
         val logos = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(8), 0, 0) }
-        logos.addView(plainButton("Add a logo") { pickLogo.launch("image/*") }.lp(0, WRAP, 1f))
+        logos.addView(plainButton(tr("Add a logo")) { pickLogo.launch("image/*") }.lp(0, WRAP, 1f))
         logos.addView(View(this).lp(dp(8), 1))
-        logos.addView(plainButton("No logo") { style = style.copy(logo = null); refresh() }.lp(0, WRAP, 1f))
+        logos.addView(plainButton(tr("No logo")) { style = style.copy(logo = null); refresh() }.lp(0, WRAP, 1f))
         col.addView(logos)
 
         val acts = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(18), 0, 0) }
-        acts.addView(mainButton("Save") { save() }.lp(0, WRAP, 1f))
+        acts.addView(mainButton(tr("Save")) { save() }.lp(0, WRAP, 1f))
         acts.addView(View(this).lp(dp(10), 1))
-        acts.addView(plainButton("Share") { share() }.lp(0, WRAP, 1f))
+        acts.addView(plainButton(tr("Share")) { share() }.lp(0, WRAP, 1f))
         col.addView(acts)
 
         scroll.addView(col)
@@ -161,46 +161,46 @@ class CreateActivity : AppCompatActivity() {
         form.removeAllViews(); fields.clear(); hiddenBox = null
         val text = InputType.TYPE_CLASS_TEXT
         when (kind) {
-            Kind.LINK -> field("Link", "digonto.dev", text or InputType.TYPE_TEXT_VARIATION_URI)
-            Kind.TEXT -> field("Text", "Any text", text, 4)
+            Kind.LINK -> field(tr("Link"), "digonto.dev", text or InputType.TYPE_TEXT_VARIATION_URI)
+            Kind.TEXT -> field(tr("Text"), "Any text", text, 4)
             Kind.WIFI -> {
-                field("Network name", "My Wi-Fi")
-                field("Password", "Leave empty for an open network", text or InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD)
+                field(tr("Network name"), "My Wi-Fi")
+                field(tr("Password"), "Leave empty for an open network", text or InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD)
                 val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(8), 0, 0) }
                 for (s in listOf("WPA", "WEP")) row.addView(plainButton(if (s == "WPA") "WPA / WPA2 / WPA3" else "WEP (old)") {
                     security = s; refresh()
                 }.lp(0, WRAP, 1f).apply { (layoutParams as LinearLayout.LayoutParams).marginEnd = dp(8) })
                 form.addView(row)
-                hiddenBox = CheckBox(this).apply { setText("Hidden network"); setTextColor(Dg.INK); setOnCheckedChangeListener { _, _ -> refresh() } }
+                hiddenBox = CheckBox(this).apply { setText(tr("Hidden network")); setTextColor(Dg.INK); setOnCheckedChangeListener { _, _ -> refresh() } }
                 form.addView(hiddenBox)
             }
             Kind.CONTACT -> {
-                field("Name", "Full name", text or InputType.TYPE_TEXT_VARIATION_PERSON_NAME)
-                field("Phone", "+49 …", InputType.TYPE_CLASS_PHONE)
-                field("Email", "name@example.com", text or InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS)
-                field("Company", "Optional")
-                field("Website", "Optional", text or InputType.TYPE_TEXT_VARIATION_URI)
+                field(tr("Name"), "Full name", text or InputType.TYPE_TEXT_VARIATION_PERSON_NAME)
+                field(tr("Phone"), "+49 …", InputType.TYPE_CLASS_PHONE)
+                field(tr("Email"), "name@example.com", text or InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS)
+                field(tr("Company"), "Optional")
+                field(tr("Website"), "Optional", text or InputType.TYPE_TEXT_VARIATION_URI)
             }
             Kind.EMAIL -> {
-                field("To", "name@example.com", text or InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS)
-                field("Subject", "Optional")
-                field("Message", "Optional", text, 3)
+                field(tr("To"), "name@example.com", text or InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS)
+                field(tr("Subject"), "Optional")
+                field(tr("Message"), "Optional", text, 3)
             }
-            Kind.PHONE -> field("Number", "+49 …", InputType.TYPE_CLASS_PHONE)
-            Kind.SMS -> { field("Number", "+49 …", InputType.TYPE_CLASS_PHONE); field("Message", "Optional", text, 3) }
-            else -> field("Text", "Any text", text, 4)
+            Kind.PHONE -> field(tr("Number"), "+49 …", InputType.TYPE_CLASS_PHONE)
+            Kind.SMS -> { field(tr("Number"), "+49 …", InputType.TYPE_CLASS_PHONE); field(tr("Message"), "Optional", text, 3) }
+            else -> field(tr("Text"), "Any text", text, 4)
         }
     }
 
     private fun prefill(r: Read, raw: String) {
         fun set(name: String, v: String?) { if (v != null) fields[name]?.setText(v) }
         when (kind) {
-            Kind.LINK -> set("Link", r.field("Link") ?: raw)
-            Kind.WIFI -> { set("Network name", r.field("Network")); set("Password", r.field("Password")) }
-            Kind.CONTACT -> { set("Name", r.field("Name")); set("Phone", r.field("Phone")); set("Email", r.field("Email")); set("Company", r.field("Company")); set("Website", r.field("Website")) }
-            Kind.EMAIL -> { set("To", r.field("To")); set("Subject", r.field("Subject")); set("Message", r.field("Message")) }
-            Kind.PHONE -> set("Number", r.field("Number"))
-            Kind.SMS -> { set("Number", r.field("Number")); set("Message", r.field("Message")) }
+            Kind.LINK -> set("Link", r.field(tr("Link")) ?: raw)
+            Kind.WIFI -> { set("Network name", r.field(tr("Network"))); set("Password", r.field(tr("Password"))) }
+            Kind.CONTACT -> { set("Name", r.field(tr("Name"))); set("Phone", r.field(tr("Phone"))); set("Email", r.field(tr("Email"))); set("Company", r.field(tr("Company"))); set("Website", r.field(tr("Website"))) }
+            Kind.EMAIL -> { set("To", r.field(tr("To"))); set("Subject", r.field(tr("Subject"))); set("Message", r.field(tr("Message"))) }
+            Kind.PHONE -> set("Number", r.field(tr("Number")))
+            Kind.SMS -> { set("Number", r.field(tr("Number"))); set("Message", r.field(tr("Message"))) }
             else -> set("Text", raw)
         }
     }
@@ -223,7 +223,7 @@ class CreateActivity : AppCompatActivity() {
         if (text.isEmpty()) {
             current = null
             image.setImageBitmap(null)
-            info.text = "Fill in the fields - the code appears here"
+            info.text = tr("Fill in the fields - the code appears here")
             return
         }
         try {
@@ -234,21 +234,21 @@ class CreateActivity : AppCompatActivity() {
         } catch (e: Exception) {
             current = null
             image.setImageBitmap(null)
-            info.text = "Too long for one QR code"
+            info.text = tr("Too long for one QR code")
         }
     }
 
     private fun name() = "digonto-qr-" + java.text.SimpleDateFormat("yyyyMMdd-HHmmss", java.util.Locale.US).format(java.util.Date())
 
     private fun save() {
-        val b = current ?: run { Toast.makeText(this, "Fill in the fields first", Toast.LENGTH_SHORT).show(); return }
+        val b = current ?: run { Toast.makeText(this, tr("Fill in the fields first"), Toast.LENGTH_SHORT).show(); return }
         val uri = Actions.savePng(this, b, name())
-        if (uri == null) Toast.makeText(this, "Could not save", Toast.LENGTH_LONG).show()
-        else { History.add(this, currentText, made = true); Toast.makeText(this, "Saved in Pictures › Digonto QR", Toast.LENGTH_LONG).show() }
+        if (uri == null) Toast.makeText(this, tr("Could not save"), Toast.LENGTH_LONG).show()
+        else { History.add(this, currentText, made = true); Toast.makeText(this, tr("Saved in Pictures › Digonto QR"), Toast.LENGTH_LONG).show() }
     }
 
     private fun share() {
-        val b = current ?: run { Toast.makeText(this, "Fill in the fields first", Toast.LENGTH_SHORT).show(); return }
+        val b = current ?: run { Toast.makeText(this, tr("Fill in the fields first"), Toast.LENGTH_SHORT).show(); return }
         History.add(this, currentText, made = true)
         Actions.sharePng(this, b, name())
     }
