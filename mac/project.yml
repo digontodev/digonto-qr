@@ -51,6 +51,8 @@ targets:
           SRC_EXE=$(/usr/libexec/PlistBuddy -c "Print :CFBundleExecutable" "$PYI_APP/Contents/Info.plist")
           if [ "$SRC_EXE" != "${EXECUTABLE_NAME}" ]; then mv "$APP/Contents/MacOS/$SRC_EXE" "$APP/Contents/MacOS/${EXECUTABLE_NAME}"; fi
           find "$APP" -name "*.pyc" -path "*__pycache__*" -delete || true
+          case ",$APP_USES," in *,mic,*) /usr/libexec/PlistBuddy -c "Add :NSMicrophoneUsageDescription string 'To record sound when you press Record.'" "$APP/Contents/Info.plist" || true;; esac
+          case ",$APP_USES," in *,cam,*) /usr/libexec/PlistBuddy -c "Add :NSCameraUsageDescription string 'To show your camera when you add it to a recording or a live stream.'" "$APP/Contents/Info.plist" || true;; esac
           # keep the sandbox entitlements on the main program (the archive is unsigned; export re-signs with these)
           codesign --force --sign - --entitlements "${SRCROOT}/app.entitlements" "$APP/Contents/MacOS/${EXECUTABLE_NAME}"
           codesign -d --entitlements - "$APP/Contents/MacOS/${EXECUTABLE_NAME}" 2>&1 | grep -i sandbox

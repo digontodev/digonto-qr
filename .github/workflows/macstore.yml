@@ -66,11 +66,26 @@ jobs:
           import json,sys
           a=json.load(open(sys.argv[1]))
           slug=a["slug"].replace("digonto-","")
-          cat=a.get("mac_category","public.app-category.productivity")
+          cats={"video":"video","images":"photography","audio":"music","player":"music","ssh":"developer-tools","qr":"utilities",
+                "sync":"utilities","tools":"utilities","dtfrip":"graphics-design","sublimation":"graphics-design","vector":"graphics-design"}
+          cat="public.app-category."+cats.get(slug,"productivity")
           print(a["name"].replace(" ","_"), a["version"], "dev.digonto."+slug, cat)
           PY
           )"
           NAME="${NAME//_/ }"
+          # App Sandbox rights per app (what each app needs, nothing more)
+          SLUG="${N#digonto-}"; USES=""
+          ENT='<key>com.apple.security.app-sandbox</key><true/><key>com.apple.security.files.user-selected.read-write</key><true/>'
+          NET='<key>com.apple.security.network.client</key><true/>'
+          case "$SLUG" in
+            mail|ssh|pdf) ENT="$ENT$NET";;
+            sync) ENT="$ENT$NET<key>com.apple.security.network.server</key><true/>";;
+            audio) ENT="$ENT<key>com.apple.security.device.audio-input</key><true/>"; USES=mic;;
+            video) ENT="$ENT$NET<key>com.apple.security.device.audio-input</key><true/><key>com.apple.security.device.camera</key><true/>"; USES=mic,cam;;
+            dtfrip|sublimation) ENT="$ENT<key>com.apple.security.print</key><true/>";;
+          esac
+          printf '<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n<plist version="1.0"><dict>%s</dict></plist>\n' "$ENT" > app.entitlements
+          cat app.entitlements
           ICNS=$(ls "$ROOT"/assets/*.icns | head -1)
           mkdir -p ~/.appstoreconnect/private_keys
           KP=~/.appstoreconnect/private_keys/AuthKey_$APPSTORE_KEY_ID.p8
@@ -79,7 +94,7 @@ jobs:
           echo "$NAME $VER ($BUILD) $BID"
           xcodebuild -project MacStore.xcodeproj -scheme MacStore -destination "generic/platform=macOS" -configuration Release \
             -archivePath "$PWD/app.xcarchive" "${AUTH[@]}" CODE_SIGNING_ALLOWED=NO \
-            APP_DISPLAY_NAME="$NAME" APP_BUNDLE_ID="$BID" APP_CATEGORY="$CAT" APP_ARCHS=x86_64 APP_ICNS="$ICNS" PYI_APP="$PYI_APP" \
+            APP_DISPLAY_NAME="$NAME" APP_BUNDLE_ID="$BID" APP_CATEGORY="$CAT" APP_ARCHS=x86_64 APP_ICNS="$ICNS" APP_USES="$USES" PYI_APP="$PYI_APP" \
             MARKETING_VERSION="$VER" CURRENT_PROJECT_VERSION="$BUILD" archive > xb.log 2>&1 \
             || { grep -E "error:|Error " xb.log | sort -u | head -60; tail -30 xb.log; exit 1; }
           DEST=upload; [ "${{ inputs.upload }}" = "true" ] || DEST=export
