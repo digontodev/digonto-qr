@@ -50,6 +50,13 @@ for net in social.NAMES:
     w.fields["user"].setText("+49 151 2345678" if net == "WhatsApp" else "digonto")
     ck(f"{net}: logo follows the drop-down", w.logo and w.logo.get("auto") == net)
     ck(f"{net}: scans", w.current_text() in scan(w), scan(w))
+w.fields["net"].setCurrentText("Instagram")
+for d, b in w.dot_tiles.items():
+    for e, b2 in w.eye_tiles.items():
+        b.click()
+        b2.click()
+        ck(f"shape {d} + eyes {e}: picked and scans", b.isChecked() and b2.isChecked() and w.dots.currentData() == d
+           and sum(x.isChecked() for x in w.eye_tiles.values()) == 1 and w.current_text() in scan(w), scan(w))
 w.fields["net"].setCurrentText("YouTube")
 f = os.path.join(tempfile.mkdtemp(), "a.dqr")
 w.project_path = f
