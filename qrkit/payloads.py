@@ -1,6 +1,7 @@
 """What goes inside the code: each type has fields and builds the text that phones understand."""
+from . import social
 
-TYPES = ["Link", "Text", "Wi-Fi", "Contact", "E-mail", "Phone", "SMS", "WhatsApp", "Location"]
+TYPES = ["Link", "Text", "Wi-Fi", "Contact", "Social", "E-mail", "Phone", "SMS", "WhatsApp", "Location"]
 
 # (key, label, kind, default)  kind: line | multi | choice:a,b,c | secret
 FIELDS = {
@@ -11,6 +12,7 @@ FIELDS = {
     "Contact": [("name", "Full name", "line", ""), ("org", "Company", "line", ""), ("title", "Job title", "line", ""),
                 ("tel", "Phone", "line", ""), ("mail", "E-mail", "line", ""), ("web", "Website", "line", ""),
                 ("adr", "Address", "line", "")],
+    "Social": [("net", "Social network", "choice:" + ",".join(social.NAMES), social.NAMES[0]), ("user", "Username", "line", "")],
     "E-mail": [("to", "To", "line", ""), ("subject", "Subject", "line", ""), ("body", "Message", "multi", "")],
     "Phone": [("tel", "Phone number", "line", "+49")],
     "SMS": [("tel", "Phone number", "line", "+49"), ("body", "Message", "multi", "")],
@@ -61,6 +63,8 @@ def build(kind, v):
         if g("adr"): L.append(f"ADR:;;{_esc_v(g('adr'))};;;;")
         L.append("END:VCARD")
         return "\n".join(L)
+    if kind == "Social":
+        return social.link(g("net"), g("user"))
     if kind == "E-mail":
         if not g("to"):
             return ""

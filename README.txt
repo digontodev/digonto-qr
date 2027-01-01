@@ -1,6 +1,6 @@
 Digonto QR 1.0
 ==============
-Make QR codes for a link, text, Wi-Fi, contact card, e-mail, phone, SMS, WhatsApp or a map location.
+Make QR codes for a link, text, Wi-Fi, contact card, social networks (with their logo in the middle), e-mail, phone, SMS, WhatsApp or a map location.
 
 Style: dots (square, rounded, dots, diamond, liquid, leaf, bars), corner eyes (frame and center shapes, own colors),
 one color or gradient, transparent or solid background, a logo in the middle (the correction level is raised

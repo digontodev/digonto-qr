@@ -18,12 +18,12 @@ from PySide6.QtGui import (QAction, QColor, QFont, QFontMetricsF, QIcon, QImage,
                            QPixmap)
 from PySide6.QtSvg import QSvgRenderer
 from PySide6.QtWidgets import (QApplication, QCheckBox, QColorDialog, QComboBox, QDialog, QDialogButtonBox, QFileDialog,
-                               QFormLayout, QFrame, QHBoxLayout, QLabel, QLineEdit, QMainWindow, QMessageBox,
+                               QFormLayout, QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit, QMainWindow, QMessageBox,
                                QPlainTextEdit, QPushButton, QScrollArea, QSlider, QSpinBox, QVBoxLayout, QWidget)
 
 import digonto_ui as ui
 from qrkit import __version__ as VERSION
-from qrkit import render
+from qrkit import render, social
 from qrkit.core import TooLong, encode
 from qrkit.payloads import FIELDS, TYPES, build
 
@@ -333,22 +333,23 @@ class Main(QMainWindow):
         self.type.addItems(TYPES)
         self.type.currentTextChanged.connect(self.set_kind)
         self.type.currentTextChanged.connect(lambda _t: self._sync_tiles())
-        tabs = QHBoxLayout()
+        tabs = QGridLayout()                          # two rows: five tabs do not fit next to each other
         tabs.setSpacing(4)
         self.type_tabs = {}
         for kind, icon in (("Link", "M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"),
                            ("Wi-Fi", "M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0M2 8.8a15 15 0 0 1 20 0M12 20h.01"),
-                           ("Contact", "M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z")):
+                           ("Contact", "M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"),
+                           ("Social", "M18 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 22a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM8.6 13.5l6.8 4M15.4 6.5l-6.8 4")):
             b = self._tab_btn(kind, icon)
             b.clicked.connect(lambda _=False, k=kind: self.type.setCurrentText(k))
-            tabs.addWidget(b)
+            tabs.addWidget(b, len(self.type_tabs) // 3, len(self.type_tabs) % 3, Qt.AlignLeft)
             self.type_tabs[kind] = b
         more = self._tab_btn("More", "M6 9l6 6 6-6")
         more.setToolTip(_t("Text, e-mail, phone, SMS, WhatsApp, location"))
         more.clicked.connect(self._type_menu)
         self.more_tab = more
-        tabs.addWidget(more)
-        tabs.addStretch(1)
+        tabs.addWidget(more, len(self.type_tabs) // 3, len(self.type_tabs) % 3, Qt.AlignLeft)
+        tabs.setColumnStretch(3, 1)
         v.addLayout(tabs)
         self.form_host = QWidget()
         self.form = QFormLayout(self.form_host)
@@ -803,6 +804,7 @@ class Main(QMainWindow):
     def set_kind(self, kind):
         self.kind = kind
         self.build_fields()
+        self._social_logo()
         self.changed()
 
     def build_fields(self, values=None):
@@ -818,15 +820,51 @@ class Main(QMainWindow):
             elif kind.startswith("choice:"):
                 w = QComboBox()
                 w.addItems(kind[7:].split(","))
+                if key == "net":
+                    w.setIconSize(QSize(18, 18))
+                    w.setMaxVisibleItems(12)
+                    for i, name in enumerate(social.NAMES):
+                        w.setItemIcon(i, QIcon(QPixmap.fromImage(self._social_image(name, 54))))
                 w.setCurrentText(val)
                 w.currentIndexChanged.connect(self.changed)
+                if key == "net":
+                    w.currentIndexChanged.connect(self._social_logo)
             else:
                 w = QLineEdit(val)
                 w.textChanged.connect(self.changed)
             self.fields[key] = w
             self.form.addRow(label, w)
-        first = next(iter(self.fields.values()))
+        first = self.fields.get("user") or next(iter(self.fields.values()))
         first.setFocus()
+        self._social_hint()
+
+    # ---- social networks: the logo follows the drop-down (your own logo always stays)
+    @staticmethod
+    def _social_image(net, px):
+        img = QImage(px, px, QImage.Format_ARGB32)
+        img.fill(0)
+        p = QPainter(img)
+        p.setRenderHint(QPainter.Antialiasing)
+        QSvgRenderer(QByteArray(social.logo_svg(net).encode())).render(p, QRectF(0, 0, px, px))
+        p.end()
+        return img
+
+    def _social_hint(self):
+        if self.kind == "Social":
+            net = self.fields["net"].currentText()
+            self.form.labelForField(self.fields["user"]).setText(social.NETS[net][2])
+            self.fields["user"].setPlaceholderText(social.NETS[net][1].format("...").split("://")[1])
+
+    def _social_logo(self, *_):
+        self._social_hint()
+        if self.logo and not self.logo.get("auto"):
+            return
+        if self.kind == "Social":
+            net = self.fields["net"].currentText()
+            self._set_logo(self._social_image(net, 480))
+            self.logo["auto"] = net
+        else:
+            self.logo = None
 
     def values(self):
         out = {}
@@ -972,12 +1010,15 @@ class Main(QMainWindow):
             return
         if max(img.width(), img.height()) > 700:
             img = img.scaled(700, 700, Qt.KeepAspectRatio, Qt.SmoothTransformation)
+        self._set_logo(img)
+        self.changed()
+
+    def _set_logo(self, img):
         ba = QByteArray()
         buf = QBuffer(ba)
         buf.open(QIODevice.WriteOnly)
         img.save(buf, "PNG")
         self.logo = {"data": bytes(ba), "mime": "image/png", "w": img.width(), "h": img.height()}
-        self.changed()
 
     def clear_logo(self):
         self.logo = None
