@@ -112,8 +112,9 @@ def _dots_path(dark, size, style, sz):
 
 
 def _eye(ox, oy, outer, inner):
-    R = {"square": (0, 0, 0, 0), "rounded": (1.9,) * 4, "circle": (3.5,) * 4, "leaf": (3.5, 0.0, 3.5, 0.0)}[outer]
-    r = {"square": (0, 0, 0, 0), "rounded": (1.0,) * 4, "circle": (2.5,) * 4, "leaf": (2.5, 0.0, 2.5, 0.0)}[outer]
+    # leaf: 2.2 is the limit; rounder corners (3.5 before) made 1 code in 5 unreadable for phone scanners
+    R = {"square": (0, 0, 0, 0), "rounded": (1.9,) * 4, "circle": (3.5,) * 4, "leaf": (2.2, 0.0, 2.2, 0.0)}[outer]
+    r = {"square": (0, 0, 0, 0), "rounded": (1.0,) * 4, "circle": (2.5,) * 4, "leaf": (1.2, 0.0, 1.2, 0.0)}[outer]
     ring = rrect(ox, oy, 7, 7, *R) + rrect(ox + 1, oy + 1, 5, 5, *r)
     cx, cy = ox + 3.5, oy + 3.5
     if inner == "square":

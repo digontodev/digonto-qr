@@ -15,7 +15,7 @@ sys.path.insert(0, HERE)
 
 from PySide6.QtCore import QByteArray, QBuffer, QIODevice, QMarginsF, QPoint, QPointF, QRectF, QSize, QSizeF, Qt, QTimer
 from PySide6.QtGui import (QAction, QColor, QFont, QFontMetricsF, QIcon, QImage, QPageSize, QPainter, QPainterPath, QPdfWriter,
-                           QPixmap)
+                           QPixmap, QPolygonF)
 from PySide6.QtSvg import QSvgRenderer
 from PySide6.QtWidgets import (QApplication, QCheckBox, QColorDialog, QComboBox, QDialog, QDialogButtonBox, QFileDialog,
                                QFormLayout, QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit, QMainWindow, QMessageBox,
@@ -362,9 +362,9 @@ class Main(QMainWindow):
         # DOTS / EYES: tiles
         v.addSpacing(4)
         v.addWidget(labeled("Dots"))
-        self.dot_tiles = self._tiles(v, ["square", "dots", "rounded", "leaf"], "dot", lambda k: self._set_combo(self.dots, k))
+        self.dot_tiles = self._tiles(v, ["square", "rounded", "dots", "leaf", "diamond", "liquid", "vbars", "hbars"], "dot", lambda k: self._set_combo(self.dots, k))
         v.addWidget(labeled("Eyes"))
-        self.eye_tiles = self._tiles(v, ["square", "rounded", "circle", "leaf"], "eye", self._set_eyes)
+        self.eye_tiles = self._tiles(v, ["square", "rounded", "circle", "leaf", "diamond"], "eye", self._set_eyes)
         v.addWidget(labeled("Colors"))
         row = QHBoxLayout()
         row.setSpacing(8)
@@ -500,6 +500,17 @@ class Main(QMainWindow):
             p.drawPath(QPainterPath(inner).translated(0, 0) if False else self._eye_dot(style))
         elif style == "dots":
             p.drawEllipse(r)
+        elif style == "diamond":
+            p.drawPolygon(QPolygonF([QPointF(18, 7), QPointF(29, 18), QPointF(18, 29), QPointF(7, 18)]))
+        elif style == "liquid":                      # two dots that flow together
+            blob = QPainterPath()
+            blob.addRoundedRect(QRectF(7, 7, 13, 22), 6.5, 6.5)
+            low = QPainterPath()
+            low.addRoundedRect(QRectF(7, 16, 22, 13), 6.5, 6.5)
+            p.drawPath(blob.united(low))
+        elif style in ("vbars", "hbars"):
+            for a, b0, ln in ((7, 7, 22), (15, 13, 16), (23, 7, 14)):
+                p.drawRoundedRect(QRectF(a, b0, 6, ln) if style == "vbars" else QRectF(b0, a, ln, 6), 3, 3)
         elif style == "rounded":
             p.drawRoundedRect(r, 5, 5)
         elif style == "leaf":
@@ -519,6 +530,8 @@ class Main(QMainWindow):
         r = QRectF(13, 13, 10, 10)
         if style == "circle":
             q.addEllipse(r)
+        elif style == "diamond":
+            q.addPolygon(QPolygonF([QPointF(18, 11), QPointF(25, 18), QPointF(18, 25), QPointF(11, 18), QPointF(18, 11)]))
         elif style == "rounded":
             q.addRoundedRect(r, 3, 3)
         else:
@@ -526,8 +539,9 @@ class Main(QMainWindow):
         return q
 
     def _tiles(self, v, styles, kind, fn):
-        row = QHBoxLayout()
+        row = QGridLayout()
         row.setSpacing(8)
+        per_row = 5 if len(styles) == 5 else 4
         out = {}
         for st in styles:
             b = QPushButton()
@@ -540,9 +554,9 @@ class Main(QMainWindow):
             b.setFocusPolicy(Qt.NoFocus)
             b.setToolTip(NICE.get(st, st) + ("" if kind == "dot" else " eyes"))
             b.clicked.connect(lambda _=False, st=st: (fn(st), self._sync_tiles()))
-            row.addWidget(b)
+            row.addWidget(b, len(out) // per_row, len(out) % per_row)
             out[st] = b
-        row.addStretch(1)
+        row.setColumnStretch(per_row, 1)
         v.addLayout(row)
         return out
 
@@ -552,7 +566,7 @@ class Main(QMainWindow):
             combo.setCurrentIndex(i)
 
     def _set_eyes(self, key):
-        self._set_combo(self.eye_outer, key)
+        self._set_combo(self.eye_outer, {"diamond": "square"}.get(key, key))       # diamond: a square eye with a diamond inside
         self._set_combo(self.eye_inner, {"leaf": "rounded"}.get(key, key))
 
     def _type_menu(self):
@@ -600,7 +614,8 @@ class Main(QMainWindow):
         for k, b in self.dot_tiles.items():
             b.setChecked(self.dots.currentData() == k)
         for k, b in self.eye_tiles.items():
-            b.setChecked(self.eye_outer.currentData() == k)
+            b.setChecked(k == ("diamond" if (self.eye_outer.currentData(), self.eye_inner.currentData()) == ("square", "diamond")
+                               else self.eye_outer.currentData()))
         fg = QColor(self.fg.color).name().lower()
         for c, b in self.col_tiles:
             on = c.lower() == fg
